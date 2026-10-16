@@ -1101,33 +1101,6 @@ async def _fill_greenhouse(
                     )
                     return False
                 break
-        # ── LLM fallback: ask the model to pick from actual options ──
-        if not chosen:
-            try:
-                        # No verified rule matched; leave the question for human review.
-                opts_str = "\n".join(f"  {i+1}. {o}" for i, o in enumerate(options))
-                llm_prompt = (
-                    f"You are filling a job application for a candidate.\n"
-                    f"Question: \"{question}\"\n"
-                    f"Available options:\n{opts_str}\n\n"
-                    # TODO(post-lift): inject the user's profile summary
-                    # (location, work auth, demographic answers) instead of
-                    # hardcoding. Empty until the profile pipeline is wired.
-                    f"Key facts: (profile summary not configured)\n\n"
-                    f"Reply with ONLY the number of the best option. Nothing else."
-                )
-                llm_resp = await generate(llm_prompt)
-                # Parse the number
-                import re as _re
-                num_match = _re.search(r"(\d+)", llm_resp.strip())
-                if num_match:
-                    idx = int(num_match.group(1)) - 1
-                    if 0 <= idx < len(options):
-                        chosen = options[idx]
-                        log.info("LLM picked option %d for '%s': '%s'", idx+1, question[:50], chosen)
-            except Exception as exc:
-                log.warning("LLM option picking failed for '%s': %s", question[:50], exc)
-
         if not chosen:
             log.warning("Could not pick option for '%s' from %d options", question[:50], len(options))
             return False
@@ -1559,7 +1532,7 @@ async def _fill_greenhouse(
         label_text = ""
         if label_el and await label_el.count() > 0:
             label_text = (await label_el.text_content() or "").strip().lower()
-        
+
         # Safety: no verified profile mapping exists for this combobox.
         # Leave it unanswered for human review rather than guessing.
         log.warning(
@@ -1681,7 +1654,7 @@ async def _fill_greenhouse(
                                 filled.append(cb_id)
                                 any_filled = True
                                 log.info("Second-pass smart-filled combobox '%s' (id=%s)", label_text[:60], cb_id)
-                else:                    
+                else:
                     log.warning(
                         "Leaving required combobox '%s' for human review; "
                         "no verified answer",
@@ -7578,7 +7551,7 @@ async def _answer_and_fill_unknown_questions(
                                 await select_loc.select_option(label=best_match)
                                 filled = True
                             elif options:
-                                                    
+
                                 log.warning(
                                     "No matching dropdown option for '%s'; "
                                     "leaving it for human review",
