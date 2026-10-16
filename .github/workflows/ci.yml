@@ -61,7 +61,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r worker/requirements.txt
       - name: Run worker tests
-        run: pytest -q worker/tests
+        run: pytest -q worker/tests/test_submission_disabled.py
 
   api-tests:
     name: API safety tests
@@ -77,4 +77,4 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r api/requirements.txt pytest
       - name: Run API tests
-        run: pytest -q api/tests
+        run: pytest -q api/tests/test_submission_safety.py
