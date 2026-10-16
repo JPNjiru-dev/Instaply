@@ -195,7 +195,7 @@ def record_review_decision(
             raise ValueError(
                 f"review request cannot be changed from status {existing['status']!r}"
             )
-        conn.execute(
+        cursor = conn.execute(
             """
             UPDATE application_review_requests
             SET status = ?,
@@ -207,6 +207,8 @@ def record_review_decision(
             """,
             (normalized, normalized, notes, now, now, review_id, PENDING, APPROVED),
         )
+        if cursor.rowcount != 1:
+            raise ValueError("review request state changed; reload before deciding")
         conn.commit()
         row = conn.execute(
             """
