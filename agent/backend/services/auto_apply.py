@@ -18,6 +18,7 @@ from backend.db.database import get_connection
 from backend.db.jobs_repository import mark_job_applied
 from backend.services.application_review_gate import (
     APPROVED,
+    claim_review_for_submission,
     create_or_update_review_request,
     get_review_request,
     mark_review_submitted,
@@ -329,6 +330,18 @@ async def submit_approved_review(
         }
 
     profile = _build_autofill_profile(load_profile(), master_resume)
+
+    # Atomically claim the approved request immediately before the external
+    # browser action. Concurrent workers cannot submit the same review twice.
+    if not claim_review_for_submission(review_id, db_path=db_path):
+        latest_review = get_review_request(review_id, db_path=db_path)
+        return {
+            "status": "skipped",
+            "reason": "review_not_approved",
+            "review_id": review_id,
+            "review_status": latest_review.get("status", "") if latest_review else "",
+        }
+
     autofill_result = await autofill_func(
         job_url=job["url"],
         profile=profile,
