@@ -14,6 +14,7 @@ from backend.db.database import get_connection, init_db  # noqa: E402
 from backend.services.application_review_gate import (  # noqa: E402
     claim_review_for_submission,
     create_or_update_review_request,
+    mark_review_submitted,
     record_review_decision,
 )
 from backend.services.auto_apply import submit_approved_review  # noqa: E402
@@ -226,3 +227,17 @@ async def test_submit_approved_review_submits_and_tracks(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="cannot be changed"):
         record_review_decision(review_id, decision="approved", db_path=db_path)
 
+
+
+def test_review_cannot_be_marked_submitted_without_submission_claim(tmp_path):
+    db_path, _, review_id = _seed_approved_flow_db(tmp_path)
+
+    with pytest.raises(ValueError, match="cannot be marked submitted"):
+        mark_review_submitted(review_id, db_path=db_path)
+
+    with get_connection(db_path) as conn:
+        row = conn.execute(
+            "SELECT status FROM application_review_requests WHERE id = ?",
+            (review_id,),
+        ).fetchone()
+    assert row["status"] == "pending_approval"

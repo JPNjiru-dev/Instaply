@@ -232,12 +232,16 @@ def mark_review_submitted(
     now = _now_iso()
     with get_connection(db_path or _default_db_path()) as conn:
         existing = conn.execute(
-            "SELECT id FROM application_review_requests WHERE id = ?",
+            "SELECT id, status FROM application_review_requests WHERE id = ?",
             (review_id,),
         ).fetchone()
         if not existing:
             raise ValueError(f"review request not found: {review_id}")
-        conn.execute(
+        if existing["status"] != SUBMITTING:
+            raise ValueError(
+                f"review request cannot be marked submitted from status {existing['status']!r}"
+            )
+        cursor = conn.execute(
             """
             UPDATE application_review_requests
             SET status = ?,
@@ -248,10 +252,21 @@ def mark_review_submitted(
                     ELSE decision_notes || CHAR(10) || ?
                 END,
                 updated_at = ?
-            WHERE id = ?
+            WHERE id = ? AND status = ?
             """,
-            (SUBMITTED, post_submit_screenshot_path, notes, notes, notes, now, review_id),
+            (
+                SUBMITTED,
+                post_submit_screenshot_path,
+                notes,
+                notes,
+                notes,
+                now,
+                review_id,
+                SUBMITTING,
+            ),
         )
+        if cursor.rowcount != 1:
+            raise ValueError("review request state changed; reload before marking submitted")
         conn.commit()
     return get_review_request(review_id, db_path=db_path)
 
