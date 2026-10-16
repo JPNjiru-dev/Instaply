@@ -57,6 +57,8 @@ PER_COMPANY_CONCURRENCY = int(os.getenv("WORKER_PER_COMPANY_CONCURRENCY", "2"))
 POLL_IDLE_SECONDS = int(os.getenv("WORKER_POLL_IDLE_SECONDS", "10"))
 VERIFIER_WINDOW_MIN = int(os.getenv("WORKER_VERIFIER_WINDOW_MIN", "30"))
 VERIFIER_POLL_INTERVAL_SEC = int(os.getenv("WORKER_VERIFIER_POLL_INTERVAL_SEC", "120"))
+# Fail closed: browser submission requires an explicit deployment opt-in.
+AUTO_SUBMIT_ENABLED = os.getenv("AUTO_SUBMIT_ENABLED", "false").strip().lower() in ("true", "1", "yes")
 
 # Skip application if this many candidates flagged as required_review
 # and the user has review_before_send=True — we park it for human review.
@@ -677,7 +679,7 @@ async def run_job(app_row: dict, *, limiter: CompanyLimiter) -> None:
                     profile,
                     cache=cache,
                     llm=llm,
-                    dry_run=False,
+                    dry_run=not AUTO_SUBMIT_ENABLED,
                     review_before_send=review_before_send,
                 )
             except Exception as e:
@@ -702,6 +704,7 @@ async def run_job(app_row: dict, *, limiter: CompanyLimiter) -> None:
             # the Whoop canary showed submit_reason dropped on the floor.
             "submit_reason": getattr(rep, "submit_reason", None) if rep else None,
             "submitted": bool(getattr(rep, "submitted", False)) if rep else False,
+            "auto_submit_enabled": AUTO_SUBMIT_ENABLED,
             # The dashboard's needs_review render path expects
             # `Array<{question, kind, dom_id, suggested?}>`. Without this
             # key the UI was rendering nothing for review-required rows
@@ -724,7 +727,10 @@ async def run_job(app_row: dict, *, limiter: CompanyLimiter) -> None:
 
         if rep is None or not rep.submitted:
             # Either review-hold or execution error
-            needs_review = any(d.required_review for d in art.decisions) and review_before_send
+            submission_disabled = not AUTO_SUBMIT_ENABLED
+            needs_review = submission_disabled or (
+                any(d.required_review for d in art.decisions) and review_before_send
+            )
             status = REVIEW_HOLD_STATUS if needs_review else "failed"
             # Build a user-facing error_message. Priority:
             #   1. rep.submit_reason — the executor's own explanation
@@ -734,7 +740,9 @@ async def run_job(app_row: dict, *, limiter: CompanyLimiter) -> None:
             #   3. The legacy "no_report" fallback when rep is missing entirely
             # This replaces the old fallback `execution_errors=0` which
             # surfaced on the Whoop canary with no useful signal.
-            if rep is None:
+            if submission_disabled:
+                err_msg = "automatic_submission_disabled"
+            elif rep is None:
                 err_msg = "no_report"
             elif rep.submit_reason:
                 err_msg = rep.submit_reason
@@ -746,7 +754,7 @@ async def run_job(app_row: dict, *, limiter: CompanyLimiter) -> None:
                 db, application_id, status,
                 submission_log=log_trace,
                 screenshot_url=screenshot_url,
-                error_message=None if needs_review else err_msg,
+                error_message=err_msg if submission_disabled else (None if needs_review else err_msg),
                 completed=not needs_review,
             )
             return

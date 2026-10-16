@@ -11,6 +11,7 @@ primary_region = "bom"   # Mumbai
 
 [env]
   LOG_LEVEL              = "INFO"
+  AUTO_SUBMIT_ENABLED    = "false"
   WORKER_CONCURRENCY     = "2"
   WORKER_POLL_IDLE_SECONDS = "15"
   WORKER_VERIFIER_WINDOW_MIN = "30"

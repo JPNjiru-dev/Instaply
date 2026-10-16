@@ -90,3 +90,22 @@ When the product hardens:
 - add better observability
 - add signed audit logs for critical actions
 - add provider failover and cost-based routing between NIM and fallback providers
+
+
+## Automatic application submission safety gate
+
+Automatic submission is disabled by default. Keep `AUTO_SUBMIT_ENABLED=false`
+in both the API and native worker until the complete submission path, review
+approval, duplicate prevention, and stuck-submission reconciliation have been
+verified together.
+
+The API rejects new application queue requests and discovery runs while the
+flag is false. The native worker may fill an application form for review, but
+it must not click the final submit button.
+
+**Important:** the legacy `instaply-submitter` service is a separate deployment
+and does not read this flag. Before treating production as safe, stop that
+legacy service, inspect any existing `queued` or `in_progress` application
+rows, and reconcile them against the ATS before restarting anything. The
+repository change alone cannot stop an already-running external submitter.
+Only set `AUTO_SUBMIT_ENABLED=true` after an explicit end-to-end release review.

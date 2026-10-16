@@ -148,6 +148,11 @@ async def queue_application(
     user_id: str = Depends(current_user_id),
     _rl: None = rate_limit("queue_app", per_min=30),
 ):
+    if not settings.auto_submit_enabled:
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "Automatic application submission is disabled while safety checks are in progress.",
+        )
     db = service_client()
 
     # 1. Credit gate — pre-check, worker double-checks on confirm

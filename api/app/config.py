@@ -38,6 +38,9 @@ class Settings(BaseSettings):
     fit_threshold: float = 0.65
     per_company_cap: int = 4
     free_credits_per_user: int = 10
+    # Global kill switch: queued applications can reach automated submitters.
+    # Keep false until end-to-end approval and recovery safeguards are deployed.
+    auto_submit_enabled: bool = False
 
     # Stripe (legacy — kept for backward compat)
     stripe_secret_key: str = ""

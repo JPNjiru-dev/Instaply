@@ -7,6 +7,7 @@ primary_region = 'bom'
 
 [env]
   PORT = '8080'
+  AUTO_SUBMIT_ENABLED = 'false'
 
 [http_service]
   internal_port = 8080

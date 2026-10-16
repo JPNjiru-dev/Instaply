@@ -26,6 +26,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 from .auth import current_user_id
+from .config import settings
 from .db import service_client
 from .ratelimit import rate_limit
 
@@ -328,6 +329,11 @@ async def decide(
 
     if not pending_id or decision not in ("approved", "skipped"):
         raise HTTPException(400, "pending_id and valid decision required")
+    if not settings.auto_submit_enabled:
+        raise HTTPException(
+            503,
+            "Automatic application submission is disabled while safety checks are in progress.",
+        )
 
     db = service_client()
     pending = (
@@ -365,6 +371,11 @@ async def run_now(
     _rl: None = rate_limit("auto_apply_run_now", per_min=2),
 ):
     """Manually trigger discovery for the current user."""
+    if not settings.auto_submit_enabled:
+        raise HTTPException(
+            503,
+            "Automatic application submission is disabled while safety checks are in progress.",
+        )
     db = service_client()
     prefs = db.table("preferences").select("*").eq("user_id", user_id).single().execute()
     if not prefs.data:
@@ -569,6 +580,11 @@ async def cron_run(request: Request):
     # Constant-time comparison to neutralize byte-by-byte timing attacks
     if not hmac.compare_digest(auth_header.encode(), expected.encode()):
         raise HTTPException(401, "Bad cron secret")
+    if not settings.auto_submit_enabled:
+        raise HTTPException(
+            503,
+            "Automatic application submission is disabled while safety checks are in progress.",
+        )
 
     db = service_client()
     eligible = (
