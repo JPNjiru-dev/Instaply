@@ -12,6 +12,7 @@ if str(AGENT_DIR) not in sys.path:
 import pytest  # noqa: E402
 from backend.db.database import get_connection, init_db  # noqa: E402
 from backend.services.application_review_gate import (  # noqa: E402
+    claim_review_for_submission,
     create_or_update_review_request,
     record_review_decision,
 )
@@ -159,6 +160,17 @@ def _seed_approved_flow_db(tmp_path: Path) -> tuple[Path, str, str]:
     return db_path, job_id, review["id"]
 
 
+def test_approved_review_can_only_be_claimed_once(tmp_path):
+    db_path, _, review_id = _seed_approved_flow_db(tmp_path)
+    record_review_decision(review_id, decision="approved", db_path=db_path)
+
+    assert claim_review_for_submission(review_id, db_path=db_path) is True
+    assert claim_review_for_submission(review_id, db_path=db_path) is False
+
+    with pytest.raises(ValueError, match="cannot be changed"):
+        record_review_decision(review_id, decision="denied", db_path=db_path)
+
+
 @pytest.mark.asyncio
 async def test_submit_approved_review_requires_approval(tmp_path, monkeypatch):
     db_path, _, review_id = _seed_approved_flow_db(tmp_path)
@@ -202,4 +214,15 @@ async def test_submit_approved_review_submits_and_tracks(tmp_path, monkeypatch):
     assert job["status"] == "applied"
     assert tracking_count == 1
     assert review["status"] == "submitted"
+
+    async def should_not_call_again(**kwargs):
+        raise AssertionError("a submitted review must never submit again")
+
+    second_result = await submit_approved_review(
+        review_id, db_path=db_path, autofill_func=should_not_call_again
+    )
+    assert second_result["status"] == "skipped"
+    assert second_result["reason"] == "review_not_approved"
+    with pytest.raises(ValueError, match="cannot be changed"):
+        record_review_decision(review_id, decision="approved", db_path=db_path)
 
