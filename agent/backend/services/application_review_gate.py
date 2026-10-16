@@ -14,6 +14,7 @@ PENDING = "pending_approval"
 APPROVED = "approved"
 DENIED = "denied"
 SUBMITTED = "submitted"
+SUBMITTING = "submitting"
 
 
 def _default_db_path() -> Path:
@@ -60,6 +61,31 @@ def get_review_request(
             (review_id,),
         ).fetchone()
     return _row_to_dict(row)
+
+
+def claim_review_for_submission(
+    review_id: str,
+    *,
+    db_path: Path | None = None,
+) -> bool:
+    """Atomically claim an approved review so it cannot be submitted twice.
+
+    A claim is intentionally fail-closed: if the process stops after claiming,
+    the review stays in the submitting state for manual reconciliation rather
+    than risking a duplicate external application.
+    """
+    now = _now_iso()
+    with get_connection(db_path or _default_db_path()) as conn:
+        cursor = conn.execute(
+            """
+            UPDATE application_review_requests
+            SET status = ?, updated_at = ?
+            WHERE id = ? AND status = ?
+            """,
+            (SUBMITTING, now, review_id, APPROVED),
+        )
+        conn.commit()
+        return cursor.rowcount == 1
 
 
 def create_or_update_review_request(
@@ -160,11 +186,15 @@ def record_review_decision(
     now = _now_iso()
     with get_connection(db_path or _default_db_path()) as conn:
         existing = conn.execute(
-            "SELECT id FROM application_review_requests WHERE id = ?",
+            "SELECT id, status FROM application_review_requests WHERE id = ?",
             (review_id,),
         ).fetchone()
         if not existing:
             raise ValueError(f"review request not found: {review_id}")
+        if existing["status"] not in {PENDING, APPROVED}:
+            raise ValueError(
+                f"review request cannot be changed from status {existing['status']!r}"
+            )
         conn.execute(
             """
             UPDATE application_review_requests
@@ -173,9 +203,9 @@ def record_review_decision(
                 decision_notes = ?,
                 decided_at = ?,
                 updated_at = ?
-            WHERE id = ?
+            WHERE id = ? AND status IN (?, ?)
             """,
-            (normalized, normalized, notes, now, now, review_id),
+            (normalized, normalized, notes, now, now, review_id, PENDING, APPROVED),
         )
         conn.commit()
         row = conn.execute(
