@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from enum import Enum
 from typing import Any, Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 # ─── What we know about the user ─────────────────────────────────
@@ -143,8 +143,7 @@ class FieldDecision(BaseModel):
     reasoning: Optional[str] = None                  # why we picked this
     required_review: bool = False                    # force human approval even if filled
 
-    class Config:
-        arbitrary_types_allowed = True
+    model_config = ConfigDict(arbitrary_types_allowed=True)
 
 
 # ─── Thresholds ─────────────────────────────────────────────────
