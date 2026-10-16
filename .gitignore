@@ -1,0 +1,13 @@
+
+# Local development artifacts excluded from migration
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.db
+*.sqlite
+*.sqlite3
+*.bak
+*.pre-safety.bak
+
+# Local migration backup - never commit
+agent/config/.env.example.migration-backup

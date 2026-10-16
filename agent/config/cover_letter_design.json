@@ -1,0 +1,25 @@
+{
+  "font_name": "Times New Roman",
+  "body_font_size_pt": 11.0,
+  "name_font_size_pt": 13.0,
+  "contact_font_size_pt": 10.0,
+  "margins_inches": {
+    "top": 0.75,
+    "bottom": 0.75,
+    "left": 0.75,
+    "right": 0.75
+  },
+  "spacing": {
+    "header_after_pt": 10.0,
+    "date_after_pt": 8.0,
+    "recipient_after_pt": 8.0,
+    "salutation_after_pt": 8.0,
+    "body_after_pt": 8.0,
+    "signature_before_pt": 16.0
+  },
+  "line_spacing": {
+    "body": 1.0833333333
+  },
+  "salutation": "Dear Hiring Team,",
+  "closing": "Sincerely,"
+}
