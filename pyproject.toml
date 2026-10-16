@@ -60,8 +60,8 @@ ui = [
 [project.urls]
 Homepage      = "https://instaply.asion.ai"
 Documentation = "https://instaply.asion.ai"
-Issues        = "https://github.com/Aditya-00a/Instaply/issues"
-Source        = "https://github.com/Aditya-00a/Instaply"
+Issues        = "https://github.com/JPNjiru-dev/Instaply/issues"
+Source        = "https://github.com/JPNjiru-dev/Instaply"
 
 [project.scripts]
 instaply = "instaply.cli:main"
