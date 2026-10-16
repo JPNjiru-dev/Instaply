@@ -7,7 +7,7 @@ ready -> applied -> response_received -> interviewing -> offer | rejected | ghos
 from __future__ import annotations
 
 import sqlite3
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 from backend.db.database import get_connection
@@ -23,7 +23,7 @@ def _row_to_dict(row: sqlite3.Row) -> dict:
 
 
 def _now_iso() -> str:
-    return datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _date_plus_days(iso_date: str, days: int) -> str:
