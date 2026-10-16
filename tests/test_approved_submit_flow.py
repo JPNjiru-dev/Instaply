@@ -16,6 +16,7 @@ from backend.services.application_review_gate import (  # noqa: E402
     create_or_update_review_request,
     mark_review_submitted,
     record_review_decision,
+    reopen_review_after_confirmed_no_submission,
 )
 from backend.services.auto_apply import submit_approved_review  # noqa: E402
 
@@ -241,3 +242,27 @@ def test_review_cannot_be_marked_submitted_without_submission_claim(tmp_path):
             (review_id,),
         ).fetchone()
     assert row["status"] == "pending_approval"
+
+
+def test_reconcile_reopens_only_submitting_review_with_evidence(tmp_path):
+    db_path, _, review_id = _seed_approved_flow_db(tmp_path)
+    record_review_decision(review_id, decision="approved", db_path=db_path)
+    assert claim_review_for_submission(review_id, db_path=db_path) is True
+
+    with pytest.raises(ValueError, match="evidence is required"):
+        reopen_review_after_confirmed_no_submission(review_id, evidence=" ", db_path=db_path)
+
+    reconciled = reopen_review_after_confirmed_no_submission(
+        review_id,
+        evidence="Checked employer ATS application history; no application exists.",
+        db_path=db_path,
+    )
+    assert reconciled["status"] == "approved"
+    assert "Checked employer ATS application history" in reconciled["decision_notes"]
+
+    with pytest.raises(ValueError, match="only be reopened from 'submitting'"):
+        reopen_review_after_confirmed_no_submission(
+            review_id,
+            evidence="Checked ATS again; no application exists.",
+            db_path=db_path,
+        )

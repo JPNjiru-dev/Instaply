@@ -6,6 +6,7 @@ Usage:
   python review_applications.py approve <review_id> --submit
   python review_applications.py deny <review_id>
   python review_applications.py submit-approved <review_id>
+  python review_applications.py reconcile-not-submitted <review_id> --confirm-not-submitted --evidence <evidence>
 """
 from __future__ import annotations
 
@@ -27,6 +28,7 @@ from backend.services.application_review_gate import (  # noqa: E402
     get_review_request,
     list_review_requests,
     record_review_decision,
+    reopen_review_after_confirmed_no_submission,
 )
 from backend.services.auto_apply import submit_approved_review  # noqa: E402
 
@@ -92,6 +94,23 @@ def main() -> None:
     submit_parser = sub.add_parser("submit-approved", help="Submit an already approved review request")
     submit_parser.add_argument("review_id")
 
+    reconcile_parser = sub.add_parser(
+        "reconcile-not-submitted",
+        help="Reopen a stuck submission only after verifying it was not submitted",
+    )
+    reconcile_parser.add_argument("review_id")
+    reconcile_parser.add_argument(
+        "--confirm-not-submitted",
+        action="store_true",
+        required=True,
+        help="Explicitly confirm the employer's system shows no application was submitted",
+    )
+    reconcile_parser.add_argument(
+        "--evidence",
+        required=True,
+        help="Evidence checked (for example, ATS application history and timestamp)",
+    )
+
     args = parser.parse_args()
 
     if args.command == "list":
@@ -114,6 +133,14 @@ def main() -> None:
 
     if args.command == "submit-approved":
         asyncio.run(_submit_approved(args))
+        return
+
+    if args.command == "reconcile-not-submitted":
+        result = reopen_review_after_confirmed_no_submission(
+            args.review_id,
+            evidence=args.evidence,
+        )
+        _print_json({"reconciled": result})
         return
 
 

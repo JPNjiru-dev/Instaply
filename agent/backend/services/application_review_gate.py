@@ -271,6 +271,52 @@ def mark_review_submitted(
     return get_review_request(review_id, db_path=db_path)
 
 
+
+def reopen_review_after_confirmed_no_submission(
+    review_id: str,
+    *,
+    evidence: str,
+    db_path: Path | None = None,
+) -> dict[str, Any]:
+    """Return a stuck submission claim to approved only with explicit evidence.
+
+    This is a manual recovery operation. The caller must verify the application
+    was not submitted; an ambiguous browser result is not sufficient evidence.
+    """
+    evidence_text = str(evidence or "").strip()
+    if not evidence_text:
+        raise ValueError("evidence is required to reconcile a submission claim")
+    now = _now_iso()
+    audit_note = f"[{now}] Reconciled as not submitted; evidence: {evidence_text}"
+    with get_connection(db_path or _default_db_path()) as conn:
+        cursor = conn.execute(
+            """
+            UPDATE application_review_requests
+            SET status = ?,
+                decision_notes = CASE
+                    WHEN decision_notes IS NULL OR decision_notes = '' THEN ?
+                    ELSE decision_notes || CHAR(10) || ?
+                END,
+                updated_at = ?
+            WHERE id = ? AND status = ?
+            """,
+            (APPROVED, audit_note, audit_note, now, review_id, SUBMITTING),
+        )
+        if cursor.rowcount != 1:
+            exists = conn.execute(
+                "SELECT status FROM application_review_requests WHERE id = ?",
+                (review_id,),
+            ).fetchone()
+            if not exists:
+                raise ValueError(f"review request not found: {review_id}")
+            raise ValueError(
+                "review request can only be reopened from 'submitting'; "
+                f"current status is {exists['status']!r}"
+            )
+        conn.commit()
+    return get_review_request(review_id, db_path=db_path)
+
+
 def list_review_requests(
     *,
     status: str = PENDING,
