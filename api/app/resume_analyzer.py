@@ -4,7 +4,7 @@ Flow:
   1. POST /profile/analyze-resume (authenticated)
   2. Download user's primary resume PDF from Supabase Storage
   3. Extract raw text from PDF using PyPDF2
-  4. Call Cerebras (llama-3.3-70b) to extract structured skills/experience
+  4. Call the configured NVIDIA NIM model to extract structured skills/experience
   5. Store resume_text + extracted_skills on the profile row
   6. Return the extracted skills to the frontend
 
