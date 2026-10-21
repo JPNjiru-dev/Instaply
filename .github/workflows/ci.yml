@@ -77,4 +77,4 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r api/requirements.txt pytest
       - name: Run API tests
-        run: pytest -q api/tests/test_submission_safety.py api/tests/test_resume_analyzer_llm.py
+        run: pytest -q api/tests/test_submission_safety.py api/tests/test_resume_analyzer_llm.py api/tests/test_auto_apply_nvidia_nim.py
