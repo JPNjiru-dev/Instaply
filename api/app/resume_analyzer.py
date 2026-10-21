@@ -1,4 +1,4 @@
-"""Resume analysis — extract text + LLM skill extraction via Cerebras.
+"""Resume analysis — extract text + LLM skill extraction via NVIDIA NIM.
 
 Flow:
   1. POST /profile/analyze-resume (authenticated)
@@ -39,7 +39,7 @@ log = logging.getLogger("resume_analyzer")
 
 router = APIRouter(tags=["profile"])
 
-CEREBRAS_URL = "https://api.cerebras.ai/v1/chat/completions"
+NVIDIA_NIM_CHAT_COMPLETIONS_URL = "/chat/completions"
 
 EXTRACTION_PROMPT = """You are a conservative resume analysis expert. Extract the following from this resume text and return ONLY valid JSON, no markdown, no explanation.
 
@@ -69,31 +69,28 @@ Resume text:
 Return ONLY the JSON object. No markdown code blocks, no explanation."""
 
 
-async def _call_cerebras(prompt: str) -> str:
-    """Call Cerebras LLM for resume analysis."""
-    api_key = settings.cerebras_api_key or ""
-    if not api_key:
-        # Fall back to OPENAI_API_KEY which might be set to Cerebras key
-        import os
-        api_key = os.getenv("OPENAI_API_KEY", "")
+async def _call_nvidia_nim(prompt: str) -> str:
+    """Call the configured NVIDIA NIM OpenAI-compatible chat-completions API."""
+    base_url = settings.nvidia_nim_base_url.rstrip("/")
+    endpoint = f"{base_url}{NVIDIA_NIM_CHAT_COMPLETIONS_URL}"
 
     async with httpx.AsyncClient(timeout=60) as client:
         resp = await client.post(
-            CEREBRAS_URL,
+            endpoint,
             headers={
-                "Authorization": f"Bearer {api_key}",
+                "Authorization": f"Bearer {settings.nvidia_nim_api_key}",
                 "Content-Type": "application/json",
             },
             json={
-                # Cerebras returns 404 for `llama-3.3-70b` on this account
-                # (only `llama3.1-8b` and `qwen-3-235b-a22b-instruct-2507`
-                # are entitled — verified live on 2026-04-19 and previously
-                # in worker/autofill/llm.py). Match the worker's primary
-                # model so resume analysis and autofill grounding stay
-                # in sync on the same Cerebras tier.
-                "model": "qwen-3-235b-a22b-instruct-2507",
+                "model": settings.nvidia_nim_primary_model,
                 "messages": [
-                    {"role": "system", "content": "You extract structured data from resumes. Always return valid JSON only."},
+                    {
+                        "role": "system",
+                        "content": (
+                            "You extract structured data from resumes. "
+                            "Always return valid JSON only."
+                        ),
+                    },
                     {"role": "user", "content": prompt},
                 ],
                 "temperature": 0.1,
@@ -193,10 +190,10 @@ async def analyze_resume(
     if not resume_text or len(resume_text) < 50:
         raise HTTPException(400, "Could not extract text from resume. Try uploading a different format.")
 
-    # 4. Call Cerebras for skill extraction
+    # 4. Call NVIDIA NIM for skill extraction
     prompt = EXTRACTION_PROMPT.replace("{resume_text}", resume_text[:4000])
     try:
-        llm_response = await _call_cerebras(prompt)
+        llm_response = await _call_nvidia_nim(prompt)
         # Parse the JSON response
         # Strip markdown code blocks if present
         cleaned = llm_response.strip()
@@ -209,7 +206,7 @@ async def analyze_resume(
         # Try to salvage partial data
         extracted = {"skills": [], "summary": "Analysis failed — please retry"}
     except Exception as e:
-        log.error("Cerebras analysis failed: %s", e)
+        log.error("NVIDIA NIM resume analysis failed: %s", e)
         raise HTTPException(500, f"Resume analysis failed: {e}")
 
     # 5. Save to profile
