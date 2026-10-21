@@ -1,13 +1,12 @@
 """Regression tests for the NVIDIA NIM resume-analysis client."""
 from __future__ import annotations
 
-import pytest
+import asyncio
 
 from app import resume_analyzer
 
 
-@pytest.mark.asyncio
-async def test_call_nvidia_nim_uses_runtime_settings(monkeypatch):
+async def _exercise_nim_request(monkeypatch):
     captured: dict = {}
 
     class FakeResponse:
@@ -53,3 +52,7 @@ async def test_call_nvidia_nim_uses_runtime_settings(monkeypatch):
     assert captured["payload"]["messages"][-1]["content"] == (
         "Extract only supported facts."
     )
+
+
+def test_call_nvidia_nim_uses_runtime_settings(monkeypatch):
+    asyncio.run(_exercise_nim_request(monkeypatch))
