@@ -14,7 +14,7 @@ async def _exercise_match_score(monkeypatch):
             return None
 
         def json(self):
-            return {"choices": [{"message": {"content": "Match score: 87"}}]}
+            return {"choices": [{"message": {"content": "87"}}]}
 
     class FakeAsyncClient:
         def __init__(self, *, timeout):
@@ -50,6 +50,9 @@ async def _exercise_match_score(monkeypatch):
     assert captured["url"] == "https://nim.example/v1/chat/completions"
     assert captured["headers"]["Authorization"] == "Bearer test-key"
     assert captured["payload"]["model"] == "test/match-model"
+    assert captured["payload"]["messages"][0]["content"].endswith(
+        "Return ONLY a number 0-100. No explanation. Just the number."
+    )
 
 
 def test_llm_match_score_uses_nvidia_nim_settings(monkeypatch):
