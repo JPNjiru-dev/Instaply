@@ -164,7 +164,7 @@ def _score_job_against_skills(
     return max(0, min(100, round((score / factors) * 100)))
 
 
-# ─── LLM-based match analysis (Cerebras) ─────────────────────────
+# ─── LLM-based match analysis (NVIDIA NIM) ────────────────────────
 
 async def _llm_match_score(
     job_title: str,
@@ -172,12 +172,13 @@ async def _llm_match_score(
     job_company: str,
     skills: dict[str, Any],
 ) -> int | None:
-    """Call Cerebras to compute a match score 0-100. Used only for top candidates
-    to avoid burning the free tier."""
-    import os
+    """Call configured NVIDIA NIM model for a match score from 0 to 100.
+
+    Returns None on provider errors so the caller can use its heuristic fallback.
+    """
     import httpx
-    api_key = os.getenv("OPENAI_API_KEY") or os.getenv("CEREBRAS_API_KEY", "")
-    if not api_key or not job_description:
+
+    if not settings.nvidia_nim_api_key or not job_description:
         return None
 
     summary = skills.get("summary", "")[:500]
@@ -203,17 +204,13 @@ Return ONLY a number 0-100. No explanation. Just the number."""
     try:
         async with httpx.AsyncClient(timeout=15) as client:
             resp = await client.post(
-                "https://api.cerebras.ai/v1/chat/completions",
-                headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                f"{settings.nvidia_nim_base_url.rstrip('/')}/chat/completions",
+                headers={
+                    "Authorization": f"Bearer {settings.nvidia_nim_api_key}",
+                    "Content-Type": "application/json",
+                },
                 json={
-                    # Cerebras only entitles `llama3.1-8b` and
-                    # `qwen-3-235b-a22b-instruct-2507` on this account
-                    # (same constraint that bit resume_analyzer.py on
-                    # 2026-04-19). 8B is plenty for a 0–100 numeric
-                    # score and ~10× faster than the 235B Qwen for top-5
-                    # parallel calls. Falls back to heuristic if even
-                    # this 404s.
-                    "model": "llama3.1-8b",
+                    "model": settings.nvidia_nim_primary_model,
                     "messages": [{"role": "user", "content": prompt}],
                     "temperature": 0.1,
                     "max_tokens": 8,
@@ -221,15 +218,12 @@ Return ONLY a number 0-100. No explanation. Just the number."""
             )
             resp.raise_for_status()
             content = resp.json()["choices"][0]["message"]["content"].strip()
-            # Extract first number
-            m = re.search(r"\d+", content)
-            if m:
-                n = int(m.group())
-                return max(0, min(100, n))
+            match = re.search(r"\\d+", content)
+            if match:
+                return max(0, min(100, int(match.group())))
     except Exception as e:
-        log.warning("LLM match failed: %s", e)
+        log.warning("NVIDIA NIM match scoring failed: %s", e)
     return None
-
 
 async def _scrape_for_targets_multi(
     titles: list[str],
