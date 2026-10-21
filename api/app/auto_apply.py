@@ -218,7 +218,7 @@ Return ONLY a number 0-100. No explanation. Just the number."""
             )
             resp.raise_for_status()
             content = resp.json()["choices"][0]["message"]["content"].strip()
-            match = re.search(r"\\d+", content)
+            match = re.search(r"\d+", content)
             if match:
                 return max(0, min(100, int(match.group())))
     except Exception as e:
