@@ -1,13 +1,12 @@
 """Regression tests for NVIDIA NIM job-match scoring."""
 from __future__ import annotations
 
-import pytest
+import asyncio
 
 from app import auto_apply
 
 
-@pytest.mark.asyncio
-async def test_llm_match_score_uses_nvidia_nim_settings(monkeypatch):
+async def _exercise_match_score(monkeypatch):
     captured: dict = {}
 
     class FakeResponse:
@@ -32,9 +31,13 @@ async def test_llm_match_score_uses_nvidia_nim_settings(monkeypatch):
             return FakeResponse()
 
     monkeypatch.setattr(auto_apply.httpx, "AsyncClient", FakeAsyncClient)
-    monkeypatch.setattr(auto_apply.settings, "nvidia_nim_base_url", "https://nim.example/v1/")
+    monkeypatch.setattr(
+        auto_apply.settings, "nvidia_nim_base_url", "https://nim.example/v1/"
+    )
     monkeypatch.setattr(auto_apply.settings, "nvidia_nim_api_key", "test-key")
-    monkeypatch.setattr(auto_apply.settings, "nvidia_nim_primary_model", "test/match-model")
+    monkeypatch.setattr(
+        auto_apply.settings, "nvidia_nim_primary_model", "test/match-model"
+    )
 
     score = await auto_apply._llm_match_score(
         "Data Analyst",
@@ -47,3 +50,7 @@ async def test_llm_match_score_uses_nvidia_nim_settings(monkeypatch):
     assert captured["url"] == "https://nim.example/v1/chat/completions"
     assert captured["headers"]["Authorization"] == "Bearer test-key"
     assert captured["payload"]["model"] == "test/match-model"
+
+
+def test_llm_match_score_uses_nvidia_nim_settings(monkeypatch):
+    asyncio.run(_exercise_match_score(monkeypatch))
