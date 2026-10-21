@@ -19,6 +19,8 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import logging
+
+import httpx
 import re
 from datetime import datetime, time, timezone
 from typing import Any
@@ -176,8 +178,6 @@ async def _llm_match_score(
 
     Returns None on provider errors so the caller can use its heuristic fallback.
     """
-    import httpx
-
     if not settings.nvidia_nim_api_key or not job_description:
         return None
 
