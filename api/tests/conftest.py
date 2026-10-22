@@ -76,7 +76,8 @@ def fake_db(monkeypatch):
     # removed but conftest still imported it, blowing up every API
     # test with `ImportError: cannot import name 'paddle'`. The
     # razorpay_webhook module now owns the same patch point.
-    from app import db as dbmod, audit as auditmod, razorpay_webhook as razorpaymod
+    from app import auth as authmod, db as dbmod, audit as auditmod, razorpay_webhook as razorpaymod
+    monkeypatch.setattr(authmod, "service_client", lambda: db)
     monkeypatch.setattr(dbmod, "service_client", lambda: db)
     monkeypatch.setattr(auditmod, "service_client", lambda: db)
     monkeypatch.setattr(razorpaymod, "service_client", lambda: db)

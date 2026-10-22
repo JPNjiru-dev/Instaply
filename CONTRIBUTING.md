@@ -57,7 +57,10 @@ Look at the existing three adapters for reference — they're well-commented.
 
 ## Testing
 
-- `pytest -q` to run everything
+- `pytest -q` runs the root `tests/` suite (configured in `pyproject.toml`).
+- API tests: in a separate environment, install `pip install -e ".[dev]" -r api/requirements.txt`, then run `pytest -q api/tests`.
+- Worker tests: in another environment, install `pip install -r worker/requirements.txt`, then run `pytest -q worker/tests`. Keep this environment separate because its dependency pins differ from the API's.
+- Run tests with dummy credentials, dotenv loading disabled, and external requests blocked; never use a production configuration for testing.
 - New features need at least one test
 - New adapters need a fixture HTML in `tests/fixtures/` and a `test_<atsname>_adapter.py`
 - Use `worker/tests/test_*_adapter.py` as templates

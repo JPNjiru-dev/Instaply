@@ -5,10 +5,10 @@ from .conftest import make_jwt
 
 
 def test_mcp_token_create_emits_audit(client, fake_db, monkeypatch, jwt_secret):
-    from app.tests.conftest import FakeQuery
+    from .conftest import FakeQuery
     fake_db.tables["mcp_tokens"] = FakeQuery(
         rows=[{
-            "id": "tok-xyz", "label": "claude-desktop",
+            "id": "123e4567-e89b-12d3-a456-426614174001", "label": "claude-desktop",
             "created_at": "2026-04-15T00:00:00Z",
             "expires_at": "2026-10-15T00:00:00Z",
         }]
@@ -27,11 +27,11 @@ def test_mcp_token_create_emits_audit(client, fake_db, monkeypatch, jwt_secret):
     assert r.status_code == 200
     assert any(e[1] == "auth.mcp_token_created" for e in events)
     assert events[-1][0] == "user-abc"
-    assert events[-1][2]["subject_id"] == "tok-xyz"
+    assert events[-1][2]["subject_id"] == "123e4567-e89b-12d3-a456-426614174001"
 
 
 def test_mcp_token_revoke_emits_audit(client, fake_db, monkeypatch, jwt_secret):
-    from app.tests.conftest import FakeQuery
+    from .conftest import FakeQuery
     fake_db.tables["mcp_tokens"] = FakeQuery(rows=[])
     events: list[tuple] = []
     from app import main as mainmod
@@ -41,7 +41,7 @@ def test_mcp_token_revoke_emits_audit(client, fake_db, monkeypatch, jwt_secret):
     )
     token = make_jwt("user-abc", jwt_secret)
     r = client.delete(
-        "/auth/mcp-tokens/tok-xyz",
+        "/auth/mcp-tokens/123e4567-e89b-12d3-a456-426614174001",
         headers={"Authorization": f"Bearer {token}"},
     )
     assert r.status_code == 200
@@ -49,7 +49,7 @@ def test_mcp_token_revoke_emits_audit(client, fake_db, monkeypatch, jwt_secret):
 
 
 def test_profile_update_emits_audit(client, fake_db, monkeypatch, jwt_secret):
-    from app.tests.conftest import FakeQuery
+    from .conftest import FakeQuery
     fake_db.tables["profiles"] = FakeQuery(rows=[])
     events: list[tuple] = []
     from app import main as mainmod
@@ -59,31 +59,35 @@ def test_profile_update_emits_audit(client, fake_db, monkeypatch, jwt_secret):
     )
     token = make_jwt("user-abc", jwt_secret)
     r = client.patch(
-        "/profile", json={"phone_e164": "+15555550123"},
+        "/profile", json={"phone": "+15555550123"},
         headers={"Authorization": f"Bearer {token}"},
     )
     assert r.status_code == 200
     assert any(e[1] == "profile.updated" for e in events)
-    assert events[-1][2]["meta"] == {"fields": ["phone_e164"]}
+    assert events[-1][2]["meta"] == {"fields": ["phone"]}
 
 
-def test_paddle_bad_signature_emits_audit(client, monkeypatch):
-    """Forces the bad-signature path and checks audit fires with user_id=None."""
+def test_razorpay_bad_signature_emits_audit(client, fake_db, monkeypatch, jwt_secret):
+    """Invalid payment signatures are audited without requests or credit writes."""
     events: list[tuple] = []
-    from app import paddle as paddlemod
+    from app import razorpay_webhook as razorpaymod
     monkeypatch.setattr(
-        paddlemod, "audit",
+        razorpaymod, "audit",
         lambda uid, event, **kw: events.append((uid, event, kw)),
     )
-    # Don't skip signature verify in this test
     from app import config as cfgmod
-    monkeypatch.setattr(cfgmod.settings, "paddle_webhook_skip_verify", False)
-    monkeypatch.setattr(cfgmod.settings, "paddle_webhook_secret", "test-wh-secret")
+    monkeypatch.setattr(cfgmod.settings, "razorpay_key_secret", "test-wh-secret")
+    def no_request(*args, **kwargs):
+        raise AssertionError("Bad signatures must be rejected before provider requests")
+    monkeypatch.setattr(razorpaymod.httpx, "AsyncClient", no_request)
+    token = make_jwt("user-abc", jwt_secret)
     r = client.post(
-        "/webhooks/paddle",
-        content=b'{"event_type":"transaction.completed"}',
-        headers={"Paddle-Signature": "ts=12345;h1=deadbeef"},
+        "/billing/verify-payment",
+        json={"razorpay_order_id": "order-test", "razorpay_payment_id": "payment-test",
+              "razorpay_signature": "deadbeef"},
+        headers={"Authorization": f"Bearer {token}"},
     )
     assert r.status_code == 401
-    assert any(e[1] == "billing.paddle_bad_signature" for e in events)
-    assert events[-1][0] is None  # no user for unauthenticated bad sig
+    assert any(e[1] == "billing.razorpay_bad_signature" for e in events)
+    assert events[-1][0] == "user-abc"
+    assert fake_db.inserted == []

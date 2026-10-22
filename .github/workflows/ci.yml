@@ -61,7 +61,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r worker/requirements.txt
       - name: Run worker tests
-        run: pytest -q worker/tests/test_submission_disabled.py
+        run: pytest -q worker/tests
 
   api-tests:
     name: API safety tests
@@ -75,6 +75,6 @@ jobs:
       - name: Install API dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r api/requirements.txt pytest
+          pip install -e ".[dev]" -r api/requirements.txt
       - name: Run API tests
-        run: pytest -q api/tests/test_submission_safety.py api/tests/test_resume_analyzer_llm.py api/tests/test_auto_apply_nvidia_nim.py
+        run: pytest -q api/tests
