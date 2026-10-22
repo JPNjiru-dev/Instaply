@@ -6,7 +6,8 @@
 - Branch: `feature/nvidia-nim-resume-analysis`.
 - Starting HEAD: `6e775685937b1a70528b5f856e4e66ffbdf27d18`.
 - Reviewed work is now packaged in the scoped local commits listed in the
-  publication section below. No branch switch or push was performed.
+  publication sections below. No branch switch was performed; publication
+  subsequently succeeded as recorded in the latest section.
 - Existing untracked `docker-compose.yml` was preserved.
 - The real root `.env` was not opened or edited. Its local Git exclusion remains
   `.git/info/exclude:7:/.env`.
@@ -386,6 +387,7 @@ Explicitly staged and created these local commits:
 | `febb81d42b1c2d5ac8950334679b07cd3df5b69c` | OpenAI resume migration, strict extraction, NIM credential/null-summary guards, mocked regressions, example configuration and quickstart |
 | `8fc9de36b1a7d9700117fcbe3c84baf0cb728ed4` | Worker compatibility bindings, shared test fixture, justified API test repairs, complete API/worker CI, contributor test instructions |
 | `b8b5ae0e4e31590fc17744954ca076fe754db995` | Prepared-only isolated Docker smoke assets and local PR description |
+| `95c8ac129e4b34d2d29dd64059de4ea5a068cd93` | Checkpoint recording the original access blocker and scoped commits |
 
 This checkpoint is recorded in a subsequent documentation commit. Its own hash
 cannot be embedded in its committed contents; obtain it with `git rev-parse HEAD`
@@ -436,3 +438,67 @@ Docker remains blocked independently: Desktop's engine is stopped, existing
 container restart policies are unknown, and separate daemon/storage isolation
 has not been established. No Docker build or service startup, paid API request,
 live submission, merge, deployment, or force-push occurred.
+
+## GitHub publication restored and hosted CI evidence
+
+GitHub CLI at `C:\Program Files\GitHub CLI\gh.exe` verified authenticated
+account `JPNjiru-dev` and ADMIN access to `JPNjiru-dev/Instaply`. Git's old
+credential-helper path still failed with interactive prompting disabled.
+Fetch and push succeeded with a temporary per-command helper pointing to
+`gh.exe auth git-credential`, clearing the helper list for that command only.
+No credentials were extracted/printed; no account, stored credential, remote,
+or global credential configuration was changed.
+
+Fetched origin without touching the working tree. The feature branch had four
+local-only commits and zero remote-only commits. Inspected the actual
+`origin/main` workflow and the feature workflow: only verification jobs, no
+deployment/submission steps or production-secret references. The only normal
+enabled workflow was CI; GitHub's managed Dependabot workflow was also listed.
+No deployment workflow was triggered.
+
+The existing open PR #8 targeted main from the same feature branch. Converted it
+to **draft**, pushed the reviewed branch without force, and updated its title
+and body using `PR_DESCRIPTION.md`:
+
+https://github.com/JPNjiru-dev/Instaply/pull/8
+
+All four full commit SHAs in the packaging table were published. No source
+correction was needed for hosted test failures.
+
+### Initial published-code CI run
+
+- Run: https://github.com/JPNjiru-dev/Instaply/actions/runs/39839050053
+- Head: `95c8ac129e4b34d2d29dd64059de4ea5a068cd93`.
+- Event: pull_request; aggregate status: **completed**, conclusion: **success**.
+- Root matrix logs: **54 passed** in each of nine Ubuntu/macOS/Windows ×
+  Python 3.11/3.12/3.13 jobs.
+- API (Ubuntu): **55 passed in 2.25s**.
+- Worker (Ubuntu): **96 passed, 4 warnings in 1.21s**.
+- Ruff: **success**.
+- Individual check records: **11 successful, 1 still in progress** when sampled.
+  The Ubuntu/Python 3.12 job (`120034921293`) had all steps, including Complete
+  job, marked completed/success and logged **54 passed in 1.48s**, but its job and
+  check-run records still had null conclusion/completed_at. The PR rollup
+  therefore remained UNSTABLE at that instant. Do not describe this snapshot as
+  all checks green despite the successful aggregate workflow/test logs.
+
+Commands used to inspect/monitor evidence:
+
+```powershell
+& 'C:/Program Files/GitHub CLI/gh.exe' run watch 39839050053 --repo JPNjiru-dev/Instaply --interval 20 --exit-status
+& 'C:/Program Files/GitHub CLI/gh.exe' pr checks 8 --repo JPNjiru-dev/Instaply --json name,state,bucket,link
+& 'C:/Program Files/GitHub CLI/gh.exe' api repos/JPNjiru-dev/Instaply/actions/jobs/120034921293
+```
+
+Only metadata and pytest result lines were retained from hosted logs; no raw
+credential values were exposed. A machine-readable snapshot is saved outside
+the repository at
+`D:\Instapply\verification-resume\hosted-ci-39839050053.json`.
+
+This documentation update is published separately and its new CI run is
+monitored after pushing; the PR's Checks tab is the source for the latest head.
+Docker's independent-engine/restart-policy blocker remains unresolved. The
+successful host smoke and hosted Python tests do not establish Docker build or
+container health. The real `.env` and untracked root Compose file are preserved;
+Docker remains stopped and live submission stays disabled. No merge or deploy
+was performed.
