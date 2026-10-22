@@ -61,10 +61,10 @@ completed successfully with **all 12 checks passing**. Logs show 54 passing root
 tests in each of the nine Ubuntu/macOS/Windows × Python 3.11/3.12/3.13 cells,
 55 passing API tests, 96 passing worker tests, and passing lint. No tests failed
 or were skipped. This supersedes the earlier run's inconsistent pending check
-record. The PR remains a draft. Subsequent changes only document these results;
-see the PR's current checks for the newest documentation revision.
+record. The PR remains a draft. The new hosted Docker smoke job is additional
+verification; see current-head checks for its actual result.
 
-## Docker preparation only
+## Isolated hosted Docker verification
 
 `tools/docker-smoke/` supplies a standalone Compose file and a minimal context
 stager that copies only the current root Dockerfile, API requirements, and API
@@ -76,9 +76,12 @@ container; startup asserts and logs only the effective submission boolean.
 
 Compose's offline validator passed using an empty Docker client configuration
 and explicit empty env file. The 17 staged source files match the current
-source manifest. No image was built and no Docker resource was created.
+source manifest. The new `isolated API Docker smoke` CI job builds and runs
+these assets on a fresh GitHub-hosted Ubuntu runner, checks actual container
+isolation and internal health, and always cleans up its own resources. Results
+are pending until the new head's hosted checks complete.
 
-**Docker runtime verification is blocked:** Desktop's engine pipe is absent;
+**Local Docker remains blocked:** Desktop's engine pipe is absent;
 its WSL backend is stopped; no standalone dockerd is available on PATH. Existing
 containers/restart policies cannot be inspected, so starting Desktop could
 restart unrelated containers. No genuinely independent daemon/storage has been
@@ -86,8 +89,7 @@ established. A separate context/project name does not resolve this risk.
 
 ## Unresolved release checks
 
-- Docker build/container health, effective settings, and cleanup on an
-  established isolated engine; the prepared procedure has not been executed.
+- New hosted Docker smoke result, pending current-head CI completion.
 - Live provider entitlement, external integrations, and deployment health.
 - Existing resume input truncation (4,000 characters) and the distinction
   between type validation and factual verification remain unchanged.

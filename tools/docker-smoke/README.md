@@ -1,6 +1,6 @@
 # Isolated API container smoke preparation
 
-**Prepared, not executed. Do not start Docker Desktop to run this check.**
+**Local procedure: do not start Docker Desktop to run this check.**
 The existing Desktop daemon's containers/restart policies are unknown while it
 is stopped. Project names, Compose profiles, contexts, and `network_mode: none`
 do not prevent unrelated containers restarting when that daemon starts.
@@ -69,3 +69,16 @@ containers, networks, or volumes. Record actual IDs, health output, loaded flag,
 and cleanup evidence in the project checkpoint; preparation is not verification.
 Retain the staged context/manifest with the evidence, or remove only that
 verified newly created temporary directory after review.
+
+## Hosted verification
+
+The `isolated API Docker smoke` job in `.github/workflows/ci.yml` runs this
+configuration on a fresh GitHub-hosted Ubuntu runner, independent of local
+Docker Desktop storage. It builds the allowlisted source, starts only the API,
+checks health inside the container, verifies the loaded submission flag from
+the startup assertion/marker, and checks Docker's actual network, restart,
+read-only filesystem, port, and mount settings. Cleanup runs with `always()`
+and verifies no project containers or images remain, including after failure.
+No repository/application secrets are passed. Build downloads are permitted;
+the running API has no outbound network. Actual outcomes belong in the PR and
+checkpoint; workflow preparation alone is not successful Docker verification.

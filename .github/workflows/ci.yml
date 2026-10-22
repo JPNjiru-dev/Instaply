@@ -78,3 +78,47 @@ jobs:
           pip install -e ".[dev]" -r api/requirements.txt
       - name: Run API tests
         run: pytest -q api/tests
+
+  docker-smoke:
+    name: isolated API Docker smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      COMPOSE_PROJECT_NAME: instaply-smoke-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Stage allowlisted current API source
+        run: |
+          context=$(python tools/docker-smoke/prepare_context.py)
+          echo "INSTAPLY_SMOKE_CONTEXT=$context" >> "$GITHUB_ENV"
+      - name: Build current API and verify isolated runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          compose=(docker --context default compose --env-file tools/docker-smoke/empty.env -f tools/docker-smoke/compose.yaml)
+          "${compose[@]}" config --quiet
+          "${compose[@]}" build api
+          "${compose[@]}" up -d --no-deps --wait --wait-timeout 90 api
+          container=$("${compose[@]}" ps -q api)
+          docker --context default inspect "$container" > "$RUNNER_TEMP/smoke-inspect.json"
+          python tools/docker-smoke/verify_runtime.py "$RUNNER_TEMP/smoke-inspect.json"
+          "${compose[@]}" logs --no-color api | grep -F 'SMOKE_CONFIGURATION {"auto_submit_enabled": false}'
+          "${compose[@]}" exec -T api python -c 'import json,urllib.request; r=urllib.request.build_opener(urllib.request.ProxyHandler({})).open("http://127.0.0.1:8080/health",timeout=3); body=json.load(r); assert r.status == 200; assert body == {"ok": True,"service": "instaply-api","version": "0.1.0"}; print(json.dumps({"status":r.status,"body":body}))'
+      - name: Clean up only smoke resources, including after failure
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -n "${INSTAPLY_SMOKE_CONTEXT:-}" ]; then
+            docker --context default compose --env-file tools/docker-smoke/empty.env -f tools/docker-smoke/compose.yaml down --rmi local
+          fi
+          test -z "$(docker --context default ps -aq --filter label=com.docker.compose.project=$COMPOSE_PROJECT_NAME)"
+          test -z "$(docker --context default image ls -q --filter label=com.docker.compose.project=$COMPOSE_PROJECT_NAME)"
+          echo 'SMOKE_CLEANUP containers=0 images=0'
