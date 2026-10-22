@@ -388,6 +388,7 @@ Explicitly staged and created these local commits:
 | `8fc9de36b1a7d9700117fcbe3c84baf0cb728ed4` | Worker compatibility bindings, shared test fixture, justified API test repairs, complete API/worker CI, contributor test instructions |
 | `b8b5ae0e4e31590fc17744954ca076fe754db995` | Prepared-only isolated Docker smoke assets and local PR description |
 | `95c8ac129e4b34d2d29dd64059de4ea5a068cd93` | Checkpoint recording the original access blocker and scoped commits |
+| `6baa766243fb897a697671e029f40218987a91fc` | Published draft PR and initial hosted CI evidence; subsequently all 12 hosted checks passed on this revision |
 
 This checkpoint is recorded in a subsequent documentation commit. Its own hash
 cannot be embedded in its committed contents; obtain it with `git rev-parse HEAD`
@@ -502,3 +503,56 @@ successful host smoke and hosted Python tests do not establish Docker build or
 container health. The real `.env` and untracked root Compose file are preserved;
 Docker remains stopped and live submission stays disabled. No merge or deploy
 was performed.
+
+## All-green hosted verification (supersedes prior blockers)
+
+Verified head: **`6baa766243fb897a697671e029f40218987a91fc`**.
+Draft PR: https://github.com/JPNjiru-dev/Instaply/pull/8
+Run: https://github.com/JPNjiru-dev/Instaply/actions/runs/39839848691
+
+Aggregate workflow: **completed/success**. All **12 individual checks** are
+**completed/success**; PR merge-state metadata is CLEAN and `isDraft=true`.
+The earlier pending-check discrepancy is superseded by this clean run.
+
+| Hosted job | Actual result |
+| --- | --- |
+| Ubuntu, Python 3.11 | 54 passed in 1.49s |
+| Ubuntu, Python 3.12 | 54 passed in 0.95s |
+| Ubuntu, Python 3.13 | 54 passed in 1.85s |
+| macOS, Python 3.11 | 54 passed in 0.82s |
+| macOS, Python 3.12 | 54 passed in 0.83s |
+| macOS, Python 3.13 | 54 passed in 1.17s |
+| Windows, Python 3.11 | 54 passed in 6.82s |
+| Windows, Python 3.12 | 54 passed in 7.96s |
+| Windows, Python 3.13 | 54 passed in 6.49s |
+| API, Ubuntu Python 3.12 | 55 passed in 1.65s |
+| Worker, Ubuntu Python 3.12 | 96 passed, 4 warnings in 0.85s |
+| Ruff | Passed |
+
+That is 637 pytest executions including repeated matrix cells, covering the
+205 distinct suite tests; zero failed or skipped. Non-blocking runner/action
+deprecation and worker dependency warnings did not require relaxing checks.
+No hosted source correction or test weakening was needed.
+
+Evidence commands:
+
+```powershell
+& 'C:/Program Files/GitHub CLI/gh.exe' run watch 39839848691 --repo JPNjiru-dev/Instaply --interval 20 --exit-status
+python D:/Instapply/verification-resume/record_hosted_ci.py 39839848691
+& 'C:/Program Files/GitHub CLI/gh.exe' pr checks 8 --repo JPNjiru-dev/Instaply --json name,state,bucket
+& 'C:/Program Files/GitHub CLI/gh.exe' pr view 8 --repo JPNjiru-dev/Instaply --json url,isDraft,headRefOid,mergeStateStatus
+```
+
+Filtered evidence snapshot:
+`D:\Instapply\verification-resume\hosted-ci-39839848691.json`.
+The source/compatibility/test/CI commits and full SHAs are in the publication
+table; a final documentation-only successor records this verified snapshot.
+Its hash is obtained from `git rev-parse HEAD`, and its automatically triggered
+CI is monitored after pushing. Its contents cannot embed their own commit hash.
+
+Remaining release blockers are **Docker engine isolation/build/runtime checks**
+and **live provider/external integration/deployment verification**. Hosted
+Python/OS verification and GitHub authentication/publication are no longer
+blocked. No merge, deploy, Docker startup, real application credential use,
+paid request, or enabling of live submission occurred. The root `.env` remains
+ignored and untouched; `docker-compose.yml` remains untracked and preserved.

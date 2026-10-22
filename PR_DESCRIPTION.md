@@ -55,15 +55,14 @@ loopback port closed. That is not Docker/deployment evidence.
 
 Draft PR: https://github.com/JPNjiru-dev/Instaply/pull/8
 
-Initial published code revision: `95c8ac129e4b34d2d29dd64059de4ea5a068cd93`.
-[Hosted CI run 39839050053](https://github.com/JPNjiru-dev/Instaply/actions/runs/39839050053)
-reports `completed/success`. Its logs show 54 passing root tests in each of
-the nine Ubuntu/macOS/Windows × Python 3.11/3.12/3.13 cells, 55 passing API
-tests, 96 passing worker tests, and passing lint. No test failures were found.
-At recording time, 11 individual checks were successful; Ubuntu/Python 3.12's
-check record remained `in_progress` despite all steps (including Complete job)
-reporting success. This GitHub status discrepancy is not represented as green.
-See the PR's current checks for the newest documentation revision.
+Verified revision: `6baa766243fb897a697671e029f40218987a91fc`.
+[Hosted CI run 39839848691](https://github.com/JPNjiru-dev/Instaply/actions/runs/39839848691)
+completed successfully with **all 12 checks passing**. Logs show 54 passing root
+tests in each of the nine Ubuntu/macOS/Windows × Python 3.11/3.12/3.13 cells,
+55 passing API tests, 96 passing worker tests, and passing lint. No tests failed
+or were skipped. This supersedes the earlier run's inconsistent pending check
+record. The PR remains a draft. Subsequent changes only document these results;
+see the PR's current checks for the newest documentation revision.
 
 ## Docker preparation only
 
@@ -87,8 +86,6 @@ established. A separate context/project name does not resolve this risk.
 
 ## Unresolved release checks
 
-- Final GitHub check-rollup consistency; the initial run's test logs cover the
-  OS/Python matrix and Ubuntu API/worker execution, but one check record lagged.
 - Docker build/container health, effective settings, and cleanup on an
   established isolated engine; the prepared procedure has not been executed.
 - Live provider entitlement, external integrations, and deployment health.
