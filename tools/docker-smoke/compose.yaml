@@ -1,0 +1,56 @@
+# Preparation only: use solely with an established isolated Docker daemon.
+services:
+  api:
+    build:
+      context: ${INSTAPLY_SMOKE_CONTEXT:?Run prepare_context.py and set its output as INSTAPLY_SMOKE_CONTEXT}
+      dockerfile: Dockerfile
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      AUTO_SUBMIT_ENABLED: "false"
+      AUTO_APPLY_ENABLED: "false"
+      PYTHON_DOTENV_DISABLED: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUNBUFFERED: "1"
+      OPENAI_API_KEY: dummy-openai
+      NVIDIA_NIM_API_KEY: dummy-nim
+      SUPABASE_URL: https://example.invalid
+      SUPABASE_ANON_KEY: dummy-anon
+      SUPABASE_SERVICE_ROLE_KEY: dummy-service
+      SUPABASE_JWT_SECRET: dummy-jwt-secret
+      AUDIT_IP_SALT: dummy-salt
+      RESUME_LLM_PROVIDER: openai
+    command:
+      - python
+      - -u
+      - -c
+      - |
+        import json
+        from pydantic_settings import BaseSettings
+        original_init = BaseSettings.__init__
+        def isolated_settings(self, *args, **kwargs):
+            kwargs['_env_file'] = None
+            original_init(self, *args, **kwargs)
+        BaseSettings.__init__ = isolated_settings
+        from app.main import app, settings
+        assert settings.auto_submit_enabled is False
+        print('SMOKE_CONFIGURATION ' + json.dumps({'auto_submit_enabled': settings.auto_submit_enabled}), flush=True)
+        import uvicorn
+        uvicorn.run(app, host='127.0.0.1', port=8080)
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - |
+          import json, urllib.request
+          opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+          with opener.open('http://127.0.0.1:8080/health', timeout=3) as response:
+              assert response.status == 200
+              assert json.load(response) == {'ok': True, 'service': 'instaply-api', 'version': '0.1.0'}
+      interval: 2s
+      timeout: 5s
+      retries: 15
+      start_period: 5s
