@@ -23,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from worker.autofill import FieldCandidate, resolve_field
 from worker.autofill.models import DecisionSource, FieldType
-from .test_rules import PROFILE  # reuse the canonical profile fixture
+from .profile_fixture import PROFILE  # reuse the canonical profile fixture
 
 
 def _cand(**kw) -> FieldCandidate:

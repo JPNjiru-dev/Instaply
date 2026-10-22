@@ -6,7 +6,7 @@ from .conftest import make_jwt
 
 def test_valid_jwt_allows_request(client, fake_db, jwt_secret):
     fake_db.rpcs["get_credit_balance"] = 5
-    from app.tests.conftest import FakeQuery  # noqa: E402
+    from .conftest import FakeQuery  # noqa: E402
     fake_db.tables["profiles"] = FakeQuery(rows={"plan": "free"})
     token = make_jwt("user-123", jwt_secret)
     r = client.get("/credits", headers={"Authorization": f"Bearer {token}"})
@@ -35,7 +35,7 @@ def test_missing_bearer_rejected(client):
 def test_mcp_token_resolves_via_rpc(client, fake_db):
     fake_db.rpcs["resolve_mcp_token"] = "user-from-mcp"
     fake_db.rpcs["get_credit_balance"] = 7
-    from app.tests.conftest import FakeQuery
+    from .conftest import FakeQuery
     fake_db.tables["profiles"] = FakeQuery(rows={"plan": "free"})
     r = client.get("/credits", headers={"Authorization": "Bearer ia_abc123"})
     assert r.status_code == 200
@@ -46,3 +46,4 @@ def test_mcp_token_unknown_rejected(client, fake_db):
     fake_db.rpcs["resolve_mcp_token"] = None
     r = client.get("/credits", headers={"Authorization": "Bearer ia_ghost"})
     assert r.status_code == 401
+    assert r.json()["detail"].startswith("MCP token invalid, revoked, or expired.")
