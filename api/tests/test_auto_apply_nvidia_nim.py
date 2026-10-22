@@ -6,7 +6,7 @@ import asyncio
 from app import auto_apply
 
 
-async def _exercise_match_score(monkeypatch):
+async def _exercise_match_score(monkeypatch, summary="Candidate summary"):
     captured: dict = {}
 
     class FakeResponse:
@@ -43,7 +43,7 @@ async def _exercise_match_score(monkeypatch):
         "Data Analyst",
         "Must know SQL and reporting.",
         "Example Co",
-        {"skills": ["SQL"], "titles_held": ["Analyst"]},
+        {"skills": ["SQL"], "titles_held": ["Analyst"], "summary": summary},
     )
 
     assert score == 87
@@ -57,3 +57,8 @@ async def _exercise_match_score(monkeypatch):
 
 def test_llm_match_score_uses_nvidia_nim_settings(monkeypatch):
     asyncio.run(_exercise_match_score(monkeypatch))
+
+
+def test_llm_match_score_accepts_unknown_resume_summary(monkeypatch):
+    """The resume extraction contract allows null for unsupported facts."""
+    asyncio.run(_exercise_match_score(monkeypatch, summary=None))

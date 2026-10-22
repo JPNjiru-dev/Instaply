@@ -1,5 +1,29 @@
 # Quickstart
 
+## Hosted API resume analysis
+
+The API defaults to OpenAI for `/profile/analyze-resume`. Supply
+`OPENAI_API_KEY` through your deployment environment and optionally set
+`RESUME_OPENAI_MODEL` (default `gpt-5.6-terra`). The request uses Chat
+Completions with `reasoning_effort=none` and `max_completion_tokens=1024`;
+model overrides must support these parameters. No fallback provider is used.
+The existing local agent's model settings are independent.
+
+To explicitly use NVIDIA instead, set `RESUME_LLM_PROVIDER=nvidia_nim` and
+supply `NVIDIA_NIM_API_KEY`. Neither key is required to start the API;
+missing selected credentials produce a controlled 503 when used.
+NIM job matching remains on NVIDIA and requires its own key at call time.
+Keep `AUTO_SUBMIT_ENABLED=false`.
+
+Successful response envelopes and profile storage fields are unchanged.
+Malformed extraction data now returns 502 without updating the profile.
+The existing factual prompt is unchanged; only the first 4,000 resume
+characters are analyzed, and type validation does not verify factual claims.
+
+Model and request references:
+[GPT-5.6 Terra](https://developers.openai.com/api/docs/models/gpt-5.6-terra),
+[Chat Completions](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create).
+
 Get Instaply applying to jobs while you sleep, in about 5 commands.
 
 > **TL;DR:** clone the repo, run the four wizards (`setup.py`, `setup.py profile`, `setup.py doctor`, `run.py`), then install the scheduler. Done.

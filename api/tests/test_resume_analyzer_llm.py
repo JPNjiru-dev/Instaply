@@ -35,6 +35,7 @@ async def _exercise_nim_request(monkeypatch):
             return FakeResponse()
 
     monkeypatch.setattr(resume_analyzer.httpx, "AsyncClient", FakeAsyncClient)
+    monkeypatch.setattr(resume_analyzer.settings, "resume_llm_provider", "nvidia_nim")
     monkeypatch.setattr(
         resume_analyzer.settings, "nvidia_nim_base_url", "https://nim.example/v1/"
     )
@@ -43,12 +44,16 @@ async def _exercise_nim_request(monkeypatch):
         resume_analyzer.settings, "nvidia_nim_primary_model", "test/resume-model"
     )
 
-    result = await resume_analyzer._call_nvidia_nim("Extract only supported facts.")
+    result = await resume_analyzer._call_resume_llm("Extract only supported facts.")
 
     assert result == '{"skills": ["Python"]}'
     assert captured["url"] == "https://nim.example/v1/chat/completions"
     assert captured["headers"]["Authorization"] == "Bearer test-key"
     assert captured["payload"]["model"] == "test/resume-model"
+    assert captured["payload"]["temperature"] == 0.1
+    assert captured["payload"]["max_tokens"] == 1024
+    assert "max_completion_tokens" not in captured["payload"]
+    assert "reasoning_effort" not in captured["payload"]
     assert captured["payload"]["messages"][-1]["content"] == (
         "Extract only supported facts."
     )

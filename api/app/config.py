@@ -8,11 +8,16 @@ class Settings(BaseSettings):
     )
 
     # NVIDIA NIM
-    nvidia_nim_api_key: str
+    nvidia_nim_api_key: str = ""
     nvidia_nim_base_url: str = "https://integrate.api.nvidia.com/v1"
     nvidia_nim_primary_model: str = "nvidia/llama-3.3-nemotron-super-49b-v1.5"
     nvidia_nim_secondary_model: str = "meta/llama-3.3-70b-instruct"
     nvidia_nim_reasoning_model: str = "moonshotai/kimi-k2-thinking"
+
+    # Resume analysis only; job matching remains on NVIDIA NIM.
+    resume_llm_provider: str = "openai"
+    openai_api_key: str = ""
+    resume_openai_model: str = "gpt-5.6-terra"
 
     # Supabase
     supabase_url: str = ""

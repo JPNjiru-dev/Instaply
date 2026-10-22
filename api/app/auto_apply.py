@@ -176,12 +176,14 @@ async def _llm_match_score(
 ) -> int | None:
     """Call configured NVIDIA NIM model for a match score from 0 to 100.
 
-    Returns None on provider errors so the caller can use its heuristic fallback.
+    Missing credentials raise 503; provider errors retain the heuristic fallback.
     """
-    if not settings.nvidia_nim_api_key or not job_description:
+    if not settings.nvidia_nim_api_key.strip():
+        raise HTTPException(503, "NVIDIA NIM job matching is not configured")
+    if not job_description:
         return None
 
-    summary = skills.get("summary", "")[:500]
+    summary = (skills.get("summary") or "")[:500]
     user_skills = ", ".join((skills.get("skills") or [])[:15])
     user_titles = ", ".join((skills.get("titles_held") or [])[:5])
     exp = skills.get("experience_years", 0)
@@ -428,6 +430,8 @@ async def _discover_for_user(
     only fires when `confirmed_at` is set on a row — direct queue
     inserts do not consume credits.
     """
+    if not settings.nvidia_nim_api_key.strip():
+        raise HTTPException(503, "NVIDIA NIM job matching is not configured")
     jobs = await _scrape_for_targets_multi(titles, locations, keywords or [], skills)
     log.info("Discovered %d raw jobs for user %s", len(jobs), user_id[:8])
     if not jobs:
