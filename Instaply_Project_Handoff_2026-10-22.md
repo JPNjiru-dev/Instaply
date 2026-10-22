@@ -1,0 +1,438 @@
+# Instaply project checkpoint — 2026-10-22
+
+## Repository and preservation
+
+- Repository: `D:\Instapply\Instaply`.
+- Branch: `feature/nvidia-nim-resume-analysis`.
+- Starting HEAD: `6e775685937b1a70528b5f856e4e66ffbdf27d18`.
+- Reviewed work is now packaged in the scoped local commits listed in the
+  publication section below. No branch switch or push was performed.
+- Existing untracked `docker-compose.yml` was preserved.
+- The real root `.env` was not opened or edited. Its local Git exclusion remains
+  `.git/info/exclude:7:/.env`.
+- Only the temporary loopback API smoke processes described below were started
+  and stopped. No Docker, worker, scheduler, or existing service was managed.
+  Submission settings remain default-off; verification processes explicitly
+  disable submission.
+
+## Resume migration status
+
+Implemented and verified with mocked requests:
+
+- Resume analysis defaults to OpenAI; explicit alternative:
+  `RESUME_LLM_PROVIDER=nvidia_nim`.
+- Configurable OpenAI model: `RESUME_OPENAI_MODEL=gpt-5.6-terra`.
+- Both provider keys are optional at API import/startup. Missing selected
+  credentials produce a controlled 503 at feature invocation.
+- OpenAI retains the existing httpx Chat Completions flow with system/user
+  messages, `max_completion_tokens=1024`, and `reasoning_effort=none`.
+  It does not send `temperature`. NVIDIA retains its original token and
+  temperature parameters.
+- Existing grounding prompt, extraction fields, routes, successful response
+  envelopes, and persistence format remain unchanged.
+- Strict extraction validation rejects malformed output before profile writes;
+  errors return sanitized 502 responses without logging provider content.
+- NIM job matching was not migrated. Missing credentials fail before requests;
+  discovery checks credentials before scraping.
+- `.env.example` and `QUICKSTART.md` document placeholder configuration.
+
+Official documentation was fetched again during verification:
+
+- https://developers.openai.com/api/docs/models/gpt-5.6-terra
+- https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create
+
+The model page lists Chat Completions and reasoning effort `none`; the request
+reference documents `max_completion_tokens`. No live account entitlement or
+paid request was tested.
+
+## Worker compatibility fix
+
+The three collection errors were caused by compatibility wrappers using
+`import *`, which omits underscore-prefixed helpers. The current canonical
+implementations still provide `_detect_confirmation`, `_click_first_match`,
+`_build_prompt`, and `_resolve_api_key`.
+
+Explicit helper imports alone exposed eight additional failures because legacy
+tests patch `worker.actions._fill_text`, while copied functions still resolve
+globals in `instaply.actions`. The final correction aliases `worker.actions`
+and `worker.autofill.llm` to their canonical modules through `sys.modules`.
+Both paths now share helper bindings. Canonical algorithms were not changed;
+existing test assertions were neither removed nor weakened.
+
+Added `worker/tests/test_compat_imports.py` to verify that patches through either
+legacy module reach its canonical implementation. Expanded the worker CI job
+from the single submission-disable test file to include both action test files,
+the LLM client tests, and these compatibility regressions.
+Final review also added the resume parser and new provider tests to the API CI
+job, closing a gap where these migration regressions were not scheduled.
+
+## Verification environment and commands
+
+Python 3.12.0 was used, supported by the repository's 3.11/3.12/3.13 CI matrix.
+Separate dedicated environments preserve incompatible API and worker pins:
+
+- `D:\Instapply\.venv-resume-verification`: installed with
+  `python -m pip install -e ".[dev]" -r api/requirements.txt`.
+- `D:\Instapply\.venv-worker-verification`: installed with
+  `python -m pip install -r worker/requirements.txt`.
+
+An initial sandboxed API installation failed with Windows socket error 10013
+and a hatchling download error. The authorized network retry succeeded.
+Both environments subsequently passed `pip check`.
+
+Local verification tooling outside the repository:
+`D:\Instapply\verification-resume\run_checks.py` and `sitecustomize.py`.
+The runner uses an empty working directory, dummy credentials, disabled dotenv
+loading, an audit guard against opening `.env`, and blocked outbound HTTP
+transports. Windows asyncio's internal loopback socket pair is permitted.
+Startup-test subprocesses inherit the guard via `PYTHONPATH`.
+
+Run the verified groups from PowerShell:
+
+```powershell
+python D:/Instapply/verification-resume/run_checks.py D:/Instapply/.venv-worker-verification/Scripts/python.exe worker-ci
+python D:/Instapply/verification-resume/run_checks.py D:/Instapply/.venv-resume-verification/Scripts/python.exe api
+python D:/Instapply/verification-resume/run_checks.py D:/Instapply/.venv-resume-verification/Scripts/python.exe agent
+D:/Instapply/.venv-resume-verification/Scripts/python.exe -m ruff check . --no-cache
+git diff --check
+```
+
+## Earlier focused verification results
+
+| Group | Result |
+| --- | --- |
+| Worker compatibility, confirmation, selectors, LLM client, submission-disable | 51 passed; 0 failed; 0 skipped |
+| Resume/provider, parser, NIM matching, API submission safety | 37 passed; 0 failed; 0 skipped |
+| Local application review gate and approved submission | 6 passed; 0 failed; 0 skipped |
+| Whole-repository Ruff | Passed |
+| Git whitespace check | Passed |
+
+Final selected suites total **94 passed**. Before correction, the three worker
+files had three collection errors; explicit helper re-exports alone resulted
+in 8 failures and 40 passes. The final module-alias correction resolves both.
+
+Non-blocking worker warnings remain: pytest-asyncio's unset fixture-loop scope,
+the guard pre-importing anyio before pytest assertion rewriting, and deprecated
+gotrue/supafunc dependencies from the declared worker dependency resolution.
+
+## Host API startup smoke test (not Docker verification)
+
+Executed `python D:/Instapply/verification-resume/smoke_api.py` using the
+existing Python 3.12 API verification environment. The child environment was
+constructed from an allowlist of OS necessities plus dummy application values;
+inherited provider, database, billing, and other real credentials were not
+forwarded. Dotenv loading was disabled, with an audit guard against opening
+`.env`. `AUTO_SUBMIT_ENABLED=false` was explicitly set.
+
+The real `app.main:app` was served by Uvicorn, using a child-owned socket bound
+to an available port on `127.0.0.1`. External DNS and socket connections were
+blocked; guards were checked without making external requests. Loopback was
+allowed. Outbound HTTP transports remained disabled in the application child.
+
+Verified final run:
+
+- Owned Windows venv launcher PID: **13716**; API interpreter PID: **3752**.
+  Its parent relationship was confirmed with a read-only Windows process query.
+- Listener: `http://127.0.0.1:65048`.
+- Uvicorn logged `Application startup complete`.
+- The only application endpoint invoked was `GET /health`: **HTTP 200**,
+  `{"ok":true,"service":"instaply-api","version":"0.1.0"}`.
+- The same loaded settings object used by the entrypoint reported
+  `auto_submit_enabled` as the boolean **false**.
+- Shutdown was requested through the owned child's stdin control channel.
+  Uvicorn logged `Application shutdown complete`; exit code **0**; the owned
+  process exited and the listener port was confirmed closed. No force-kill
+  or management of existing services was required.
+
+Two preliminary harness attempts stopped their owned API processes cleanly
+before health verification: one exposed the Windows venv launcher's separate
+interpreter PID, and one hit sandbox denial of the parent-process query.
+The corrected harness verified the parent relationship on the authorized run.
+These were harness issues, not API startup failures.
+
+Evidence and reproducible smoke harness are outside the repository:
+`D:\Instapply\verification-resume\smoke_result.json` and `smoke_api.py`.
+
+Final diff review covered all 13 changed/new project files, including the
+preserved Compose file. No unintended production behavior changes or real
+credentials were found in the reviewed changes; a high-confidence credential
+pattern scan reported zero findings. Only placeholders/dummy credentials are
+present. The real `.env` was excluded from inspection.
+
+After closing the API CI coverage gap, the 37-test API group passed again
+(`37 passed in 3.15s`), whole-repository Ruff passed, and `git diff --check`
+passed. Worker and local approval results above remain applicable because
+their code and tests did not change in this review.
+
+## Full-suite release-readiness verification
+
+This section supersedes the earlier focused-suite totals. All discovered
+repository Python test directories were run separately under Windows/Python
+3.12.0. No new service was started during this full-suite verification.
+
+### Failures investigated and narrow corrections
+
+- First full root run: 54 passed.
+- First full API run: 8 failed, 46 passed. Seven imports incorrectly targeted
+  nonexistent `app.tests.conftest`; one audit test targeted removed Paddle code.
+  Fixed imports to the actual relative fixture module and migrated the invalid
+  signature audit test to the current authenticated Razorpay payment-verification
+  route, retaining 401/audit assertions and adding no-credit-write/no-provider-
+  request checks.
+- Patched the API auth module's imported database client binding in the fake DB
+  fixture. Without this, an unknown-token test could pass on a blocked network
+  error instead of actually testing an unknown token. The test now also checks
+  the specific invalid/revoked/expired-token response detail.
+- Second full API run: 3 failed, 51 passed. Remaining fixtures used invalid UUID
+  token IDs and the obsolete profile field `phone_e164`. Corrected dummy IDs and
+  field expectations to the existing UUID/`phone` API schemas; no application
+  schema or validation was relaxed. Final API run: 54 passed.
+- First full worker run: 1 collection error, from an import of nonexistent
+  `worker.tests.test_rules`. Moved the existing root test's PROFILE value into
+  `worker/tests/profile_fixture.py` and imported it from both suites. An AST
+  comparison confirms the dummy candidate data is identical to the original.
+  Final worker run: 96 passed.
+- No production application or submission logic changed in these routine fixes.
+
+### Environments and exact commands
+
+A third dedicated environment was added for the root suite, avoiding extra API
+packages masking undeclared root dependencies. Existing environments were kept.
+
+```powershell
+python -m venv D:/Instapply/.venv-root-verification
+D:/Instapply/.venv-root-verification/Scripts/python.exe -m pip install --disable-pip-version-check --quiet --progress-bar off -e '.[dev]'
+python D:/Instapply/verification-resume/run_checks.py D:/Instapply/.venv-root-verification/Scripts/python.exe root-all
+python D:/Instapply/verification-resume/run_checks.py D:/Instapply/.venv-resume-verification/Scripts/python.exe api-all
+python D:/Instapply/verification-resume/run_checks.py D:/Instapply/.venv-worker-verification/Scripts/python.exe worker-all
+D:/Instapply/.venv-root-verification/Scripts/python.exe -m pip check
+D:/Instapply/.venv-resume-verification/Scripts/python.exe -m pip check
+D:/Instapply/.venv-worker-verification/Scripts/python.exe -m pip check
+D:/Instapply/.venv-root-verification/Scripts/python.exe -m ruff check . --no-cache
+git diff --check
+```
+
+The three runner groups invoke pytest on `tests`, `api/tests`, and `worker/tests`
+respectively, using the repository pytest configuration with the cache provider
+disabled. Test subprocesses retain dummy-only credentials and disabled
+submission/dotenv loading. The external guard additionally blocks external DNS
+and both httpx/httpx2 outbound transports; loopback remains permitted for
+Windows asyncio internals. No real `.env` was opened.
+
+| Final full-suite/check result | Evidence |
+| --- | --- |
+| Root, root-only declared dev environment | 54 passed in 6.03s |
+| Entire API suite | 54 passed in 8.00s |
+| Entire worker suite, declared worker pins | 96 passed, 5 warnings in 9.79s |
+| Total | **204 passed, 0 failed, 0 skipped; no collection errors** |
+| All three environments: pip check | No broken requirements found |
+| Whole-repository Ruff | All checks passed |
+| Git whitespace check | Passed |
+| CI YAML validation | Valid; API and worker commands target complete directories |
+| Python 3.11 syntax compatibility | AST parsing passed for 133 source files |
+| Final changed/new-file credential-pattern scan | 21 files; 0 findings; `.env` excluded |
+
+`.github/workflows/ci.yml` now runs the complete API and worker suites instead of
+selected files. The API CI environment installs the declared root/dev package
+plus API requirements, matching local verification and supporting the existing
+API/worker hash-parity tests. Worker pins remain isolated. CONTRIBUTING.md now
+explains that plain pytest selects only the root suite and documents each
+additional environment/command.
+
+The only workflow present is `ci.yml`: root tests, Ruff, worker tests, and API
+tests. There are no configured CI build/type-check/frontend/deployment jobs to
+replicate. No additional Python tests were found outside the three test
+directories; the MCP skeleton has no dedicated test suite.
+
+### Outstanding release verification
+
+- Root matrix: only Windows/Python 3.12 ran locally. Ubuntu/macOS and
+  Python 3.11/3.13 runtime executions remain outstanding; the syntax check is
+  not a replacement for those runtime matrix cells.
+- API and worker CI jobs target Ubuntu; their local Windows success does not
+  establish Linux behavior. Hosted GitHub Actions has not been run.
+- Docker builds, images, existing container restart policies, and container
+  runtime health require Docker verification, which remains explicitly deferred.
+- Live provider entitlement, external auth/storage/payment integrations, and
+  deployment health require credentials or hosted infrastructure. They were
+  not exercised and must not be inferred from mocked tests or the host smoke.
+- The current worker dependency and pytest deprecation warnings remain
+  non-blocking; no constraints or assertions were weakened to remove them.
+
+## Remaining limits
+
+- No remaining local Python test, lint, or dependency-consistency blocker.
+  Hosted CI and the unexecuted OS/runtime matrix remain outstanding.
+- Existing 4,000-character resume-analysis input truncation remains. Type
+  validation does not prove extracted claims against source evidence.
+- Real provider credentials, live model access, Docker image builds and
+  runtime/container restart policies, and deployed API health remain unverified.
+  Successful host startup does not establish any Docker or deployment result.
+- Other legacy compatibility wrappers were not changed or comprehensively
+  audited. This correction covers the two modules implicated by these tests.
+
+## Final diff review, Docker preparation, and local PR draft
+
+Reviewed the complete tracked diff against HEAD plus the new test/fixture and
+documentation files. Existing changed test assertion counts were preserved or
+increased (audit 12→13, auth 8→9, NIM request 5→5, rate limits 3→3, resume NIM
+request 5→9, root rules 57→57, low-risk rules 25→25). The retired Paddle test
+was replaced by the equivalent bad-signature audit test on the current Razorpay
+route, including assertions against provider requests and credit writes.
+No test skips, safety-default changes, pytest settings, or lint relaxations
+were introduced. CI selection expands to both complete service test directories.
+Line/branch coverage percentages were not measured.
+
+One narrowly justified production correction was found during this review:
+the resume contract permits `summary=null`, but NIM job matching sliced that
+value as a string before entering its request-error handler. It now treats an
+unknown summary as empty text without inventing facts. Added a mocked regression
+in `api/tests/test_auto_apply_nvidia_nim.py`. The entire affected API suite was
+rerun: **55 passed in 6.28s**. Root 54 and worker 96 remain applicable because
+their implementation/test dependencies were unchanged by this API-only fix.
+Current suite total is therefore **205 passed, 0 failed, 0 skipped**.
+Whole-repository Ruff and `git diff --check` passed again.
+
+### Docker engine isolation: blocked, engine not started
+
+Fresh read-only commands:
+
+```powershell
+docker context show
+docker context ls --format '{{.Name}}'
+docker version --format '{{.Client.Version}} {{if .Server}}{{.Server.Version}}{{end}}'
+docker container ls -a --format '{{.ID}} {{.Names}} {{.Status}}'
+wsl --list --verbose
+where.exe dockerd
+```
+
+Results: active context `desktop-linux`; available contexts `default` and
+`desktop-linux`; Docker client 29.6.1; only listed WSL distribution
+`docker-desktop`, stopped, version 2; no standalone dockerd on PATH.
+Both engine queries failed with:
+
+```text
+failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct and if the daemon is running: open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified.
+```
+
+Existing containers and restart policies remain unknown. No genuinely separate
+daemon/storage is established; starting Desktop could restart existing
+containers. A context/project name only routes/groups resources and does not
+prevent engine-level restart behavior. The Desktop engine was left stopped.
+No Docker reset, container/volume deletion, WSL start, or daemon startup occurred.
+
+### Docker smoke assets: prepared and offline-validated, not executed
+
+New `tools/docker-smoke/` files:
+
+- `compose.yaml`: only API, dummy environment, no restart policy, worker,
+  scheduler, dependencies, mounts, volumes, or published ports. Runtime
+  `network_mode: none`; healthcheck uses in-container loopback. Startup disables
+  Pydantic dotenv loading before the real API import and asserts/logs the loaded
+  submission flag is false. The filesystem is read-only with dropped capabilities.
+- `empty.env`: an explicitly selected empty Compose env file, preventing default
+  root `.env` loading.
+- `prepare_context.py`: stages the actual root Dockerfile, API requirements,
+  and current API Python source into a new temporary context; SHA-256 manifest
+  verifies the 17 source files. It never copies the real `.env`, existing
+  Compose file, agent data, resumes, or unrelated local files.
+- `README.md`: gated procedure using a verified independent daemon and unique
+  project name, health/setting evidence, and cleanup restricted to that project's
+  generated resources. Build downloads are distinct from runtime network denial.
+
+Completed preparation commands:
+
+```powershell
+$smokeStage = python tools/docker-smoke/prepare_context.py
+python D:/Instapply/verification-resume/validate_docker_preparation.py $smokeStage
+```
+
+The validator ran Docker Compose's `config --format json` with an explicit empty
+env file and a fresh Docker client configuration containing only the installed
+CLI plugin directory, so it did not load real Docker credentials. It validated
+the Compose schema, disabled submission, runtime network none, absence of
+restart/mounts/ports/dependencies, staged current-source hashes, and syntax of
+the startup/healthcheck Python snippets. No daemon connection was required.
+
+Final staged directory:
+`C:\Users\ADMINI~1\AppData\Local\Temp\instaply-api-smoke-g8iu82wo`.
+Preparation evidence:
+`D:\Instapply\verification-resume\docker_preparation_result.json`.
+
+**Not executed:** Docker build, image creation, container start, container health,
+in-container loaded submission flag, and runtime cleanup verification. No Docker
+resources were created, so no Docker resources needed cleanup. Prepared local
+contexts are retained with their manifests. The earlier successful host smoke
+remains host-only evidence.
+
+`PR_DESCRIPTION.md` is a local review draft covering the migration, test repairs,
+CI breadth, exact suite results, host smoke, prepared-only Docker check, and
+unresolved release checks. At that preparation stage, no PR was published,
+commit created, or push performed; subsequent local commits are recorded below.
+Existing `.env`, its Git exclusion, and the root untracked Compose file remain
+preserved. The remaining release checks are independent Docker runtime
+verification, hosted CI/OS/Python matrix execution, and credential-backed
+integration/deployment health.
+
+## Local commit packaging and publication blocker
+
+Current branch remains `feature/nvidia-nim-resume-analysis`. The fetch and push
+remote is `https://github.com/JPNjiru-dev/Instaply.git`.
+
+Explicitly staged and created these local commits:
+
+| Commit | Scope |
+| --- | --- |
+| `febb81d42b1c2d5ac8950334679b07cd3df5b69c` | OpenAI resume migration, strict extraction, NIM credential/null-summary guards, mocked regressions, example configuration and quickstart |
+| `8fc9de36b1a7d9700117fcbe3c84baf0cb728ed4` | Worker compatibility bindings, shared test fixture, justified API test repairs, complete API/worker CI, contributor test instructions |
+| `b8b5ae0e4e31590fc17744954ca076fe754db995` | Prepared-only isolated Docker smoke assets and local PR description |
+
+This checkpoint is recorded in a subsequent documentation commit. Its own hash
+cannot be embedded in its committed contents; obtain it with `git rev-parse HEAD`
+and `git log -4 --format="%H %s"` after packaging.
+
+No pre-existing staged changes were present. Every commit used an explicit file
+list. Root `.env`, all verification environments outside the repository, and the
+existing untracked root `docker-compose.yml` were excluded. No unrelated files
+were staged or discarded. Local commit hooks and core.hooksPath were not set.
+
+### Publication safety inspection
+
+The only available workflow is `.github/workflows/ci.yml`. Push events select
+`main` only; pull requests to `main` run the Python matrix, Ruff, complete worker
+tests, and complete API tests. It has no deployment commands, protected
+environment execution, production-secret references, submission jobs, or
+workflow_run/pull_request_target trigger. The expanded service test directories
+remain verification-only. No workflow was dispatched manually.
+
+Remote base-branch workflow inspection could not be completed because access
+failed. The exact attempted command was:
+
+```powershell
+git -c credential.interactive=never fetch origin
+```
+
+It failed with exit code 1:
+
+```text
+remote: Repository not found.
+fatal: repository 'https://github.com/JPNjiru-dev/Instaply.git/' not found
+```
+
+This establishes a remote repository-access blocker, not whether the repository
+is absent, private, or inaccessible to the currently configured Git identity.
+No credentials were printed or extracted. GitHub CLI is also unavailable on the
+current PATH. No push was attempted after the failed preflight; no draft PR was
+created/updated, and no PR URL is available. Hosted checks were not triggered or
+monitored, so hosted CI results remain **not run**.
+
+The prior 205 passing local tests remain applicable: packaging changed no
+application code. Whole-repository Ruff and Git whitespace checks passed again.
+Publication can resume only after target-repository access is available and the
+remote workflow/base-branch state can be verified. Do not infer publication or
+hosted CI success from local commits.
+
+Docker remains blocked independently: Desktop's engine is stopped, existing
+container restart policies are unknown, and separate daemon/storage isolation
+has not been established. No Docker build or service startup, paid API request,
+live submission, merge, deployment, or force-push occurred.
