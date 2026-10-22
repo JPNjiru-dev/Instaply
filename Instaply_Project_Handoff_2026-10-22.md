@@ -556,3 +556,115 @@ Python/OS verification and GitHub authentication/publication are no longer
 blocked. No merge, deploy, Docker startup, real application credential use,
 paid request, or enabling of live submission occurred. The root `.env` remains
 ignored and untouched; `docker-compose.yml` remains untracked and preserved.
+
+### Final documentation head: hosted infrastructure pending
+
+Published HEAD: `65e646c09833cb4ed4408ee1802feb00b213e80a`.
+Draft PR: https://github.com/JPNjiru-dev/Instaply/pull/8.
+Current run: https://github.com/JPNjiru-dev/Instaply/actions/runs/39840839323.
+Read-only `gh run view ... --json status,conclusion,jobs` verified eight jobs
+completed successfully: API, worker, lint, three Ubuntu matrix jobs, and Windows
+Python 3.11/3.12. Three macOS matrix jobs remain queued with no steps. Windows
+Python 3.13 has every step completed successfully (including pytest and Complete
+job), but GitHub still reports the job in progress. No failing checks were
+reported. Current-head CI is therefore incomplete due to hosted runner/status
+infrastructure; the preceding documentation head's 12/12 successful run above
+must not be represented as current-head completion.
+
+This final status note is retained locally to avoid triggering another CI run
+solely to document the pending run. Branch and origin matched (0 ahead/0 behind)
+before this note. The untracked Compose file and ignored real .env are preserved.
+No code fixes, Docker startup, submission, merge, or deployment occurred.
+
+### Hosted isolated API Docker smoke (PR #8)
+
+Published head: `4f0b51b84c4e853718a99511667da17d85334178`.
+PR: https://github.com/JPNjiru-dev/Instaply/pull/8 (draft).
+Run: https://github.com/JPNjiru-dev/Instaply/actions/runs/39843469258.
+The earlier local pending-status note above is preserved as historical evidence.
+The preceding run 39840839323 ultimately reported failure/cancelled macOS jobs;
+its Windows 3.13 job ultimately passed. No queued jobs were manually rerun.
+
+Added a verification-only Ubuntu job using the existing isolated Compose and
+allowlisted context stager, plus verify_runtime.py to assert actual Docker
+isolation. No production code, assertions, existing tests, or safety controls
+were weakened. Only workflow, smoke verifier/README, and PR description were
+committed. The existing untracked root Compose and real .env were untouched.
+
+Validation commands/results:
+- `.venv-resume-verification/Scripts/python.exe verification-resume/validate_hosted_smoke.py`
+  (paths relative to D:/Instapply): CI YAML parsed; valid runtime accepted and
+  six unsafe variants rejected; offline Compose validated; all 17 staged files
+  matched source; no real dotenv file included. Root verification Python lacked
+  PyYAML; the existing API environment supplied it without installing packages.
+- Same API interpreter + `verification-resume/validate_smoke_bash.py`: every
+  new shell step passed Git Bash `-n` syntax validation.
+- `.venv-root-verification/Scripts/ruff.exe check .`: passed repository-wide.
+- `git diff --cached --check`, `git diff HEAD^ HEAD --check`: passed.
+- `gh run view 39843469258 --repo JPNjiru-dev/Instaply --json status,conclusion,jobs`
+  and `gh pr checks 8 ... --json name,state,bucket`: 12 successful checks,
+  one queued macOS Python 3.11 job with no runner assigned or steps; no failures.
+  No rerun was requested. Current-head CI is not yet fully complete.
+
+Hosted completed suite summaries: API 55 passed in 1.45s; worker 96 passed,
+4 warnings in 0.87s. Root 54 passed in each completed cell: Ubuntu Python 3.11
+1.57s / 3.12 2.25s / 3.13 5.16s; Windows 3.11 8.93s / 3.12 8.31s / 3.13 5.41s.
+macOS Python 3.12/3.13 checks also succeeded. Lint succeeded.
+
+Docker job 120050438443 completed successfully on its independent hosted runner:
+- 19:50:18 UTC: API image built from current allowlisted source.
+- 19:50:24 UTC: container healthy; actual inspection: network none, restart no,
+  mounts 0, published_ports 0, read-only root filesystem true.
+- Startup marker: `SMOKE_CONFIGURATION {"auto_submit_enabled": false}`.
+- Internal health probe: HTTP 200, exact body
+  `{"ok": true, "service": "instaply-api", "version": "0.1.0"}`.
+- 19:50:25 UTC: smoke container and generated image removed; cleanup asserted
+  `SMOKE_CLEANUP containers=0 images=0`. The cleanup step uses always(), including
+  failure paths. No worker/scheduler, real .env, real keys, mounts, or host ports.
+- Build downloads allowed; runtime network_mode none. No paid/model/submission
+  endpoint invoked. Local Docker stayed stopped; its restart-policy blocker
+  remains relevant only to local Desktop, not this independent hosted runner.
+
+Safe evidence captured outside the repository in
+D:/Instapply/verification-resume/hosted-docker-39843469258.txt.
+Current results are also in the draft PR body. These post-run documentation
+updates remain local to avoid replacing the verified source head with another
+CI-triggering documentation revision. Remaining release checks: pending macOS
+runner/current-head completion, live provider entitlement, external integrations,
+and deployed health. No merge or deployment occurred.
+
+### Final hosted outcome: all 13 checks passed (supersedes pending status)
+
+Run 39843469258 is completed/success on published head
+`4f0b51b84c4e853718a99511667da17d85334178`. All 13 checks passed: nine
+OS/Python matrix jobs, API, worker, lint, and isolated API Docker smoke.
+The queued macOS Python 3.11 job received a runner and passed without a rerun.
+Exact additional macOS summaries: Python 3.11 54 passed in 0.64s; 3.12 54 passed
+in 0.97s; 3.13 54 passed in 0.97s. Total: 637 passing test executions including
+matrix repeats, 205 distinct suite tests, zero failed or skipped. Docker health,
+effective submission false, isolation, and cleanup evidence above is verified.
+Metadata and pytest summaries saved by
+`python D:/Instapply/verification-resume/record_hosted_ci.py 39843469258` to
+D:/Instapply/verification-resume/hosted-ci-39843469258.json.
+
+PR #8 remains draft. Final PR body updated from PR_DESCRIPTION.md. Result-only
+checkpoint/PR-description changes remain unstaged locally; the pending note is
+preserved. The published branch is synchronized with origin. Remaining release
+checks are live provider entitlement, external integrations, and deployed health.
+Local Desktop remains stopped with its preexisting restart-risk blocker; hosted
+Docker build/runtime verification is now complete. No real .env read, secret
+use, paid requests, live submission, merge, or deployment occurred.
+
+### Publishing the verification record
+
+Rechecked PR #8: draft, merge state CLEAN, no reviews or requested changes,
+and all 13 current-head checks successful on 4f0b51b84c4e853718a99511667da17d85334178.
+The previously local pending note remains intact as historical evidence.
+Only this checkpoint and PR_DESCRIPTION.md are being committed to make the
+verified Docker and test evidence available to reviewers. No application,
+workflow, smoke, or test code changes are included in this documentation commit.
+Its successor CI will be monitored separately; the results above refer to the
+explicit verified source SHA, not automatically to a future documentation SHA.
+Remaining live integration/deployed health checks require capabilities outside
+the current authorization. No merge, deployment, paid API, local Docker startup,
+or enabled submission is authorized or performed.
