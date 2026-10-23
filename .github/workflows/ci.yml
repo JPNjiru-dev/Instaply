@@ -11,6 +11,56 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  database-bootstrap:
+    name: disposable database bootstrap
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: bootstrap_test
+          POSTGRES_PASSWORD: dummy-local-ci-only
+          POSTGRES_DB: bootstrap_test
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bootstrap_test -d bootstrap_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: "5432"
+      PGUSER: bootstrap_test
+      PGPASSWORD: dummy-local-ci-only
+      PGDATABASE: bootstrap_test
+      AUTO_SUBMIT_ENABLED: "false"
+      PYTHON_DOTENV_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Bootstrap all migrations atomically and run rollback-only regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v psql
+          {
+            printf 'BEGIN;\n'
+            cat supabase/tests/platform_stub.sql
+            for migration in supabase/migrations/*.sql; do
+              printf '\n-- Migration: %s\n' "$migration"
+              cat "$migration"
+            done
+            printf '\nCOMMIT;\n'
+          } > "$RUNNER_TEMP/bootstrap.sql"
+          psql -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/bootstrap.sql"
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/bootstrap_regression.sql 2>&1 | tee "$RUNNER_TEMP/bootstrap-regression.log"
+          grep -F 'BOOTSTRAP_REGRESSION_PASS' "$RUNNER_TEMP/bootstrap-regression.log"
+      # GitHub destroys this fresh runner and its service container after the job.
   test:
     name: tests · py${{ matrix.python }} · ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
