@@ -35,13 +35,7 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "https://instaply.asion.ai",
-        "https://asion.ai",
-        "https://www.asion.ai",
-        "http://localhost:3000",
-        "http://localhost:5173",
-    ],
+    allow_origins=settings.cors_allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

@@ -37,6 +37,14 @@ class Settings(BaseSettings):
 
     # FastAPI
     api_port: int = 8000
+    # Override with a JSON array for an isolated staging frontend origin.
+    cors_allowed_origins: list[str] = [
+        "https://instaply.asion.ai",
+        "https://asion.ai",
+        "https://www.asion.ai",
+        "http://localhost:3000",
+        "http://localhost:5173",
+    ]
 
     # Worker / business rules
     worker_concurrency: int = 2
