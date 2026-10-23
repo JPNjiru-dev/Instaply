@@ -11,6 +11,46 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  frontend:
+    name: frontend lint audit and builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      NEXT_PUBLIC_API_BASE: http://127.0.0.1:8000
+      NEXT_PUBLIC_SUPABASE_URL: https://example.invalid
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: dummy-public-key
+      NEXT_PUBLIC_STAGING_PREVIEW: "true"
+      AUTO_SUBMIT_ENABLED: "false"
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm ls --all
+      - run: npm run lint
+      - run: npm audit --omit=dev --audit-level=low
+      - name: Verify standalone build
+        run: npm run build
+        env:
+          NEXT_OUTPUT: standalone
+      - name: Verify free static-hosting export
+        run: |
+          npm run build
+          test -f out/signup.html
+          grep -F 'Staging preview:' out/index.html
+        env:
+          NEXT_OUTPUT: export
   database-bootstrap:
     name: disposable database bootstrap
     runs-on: ubuntu-latest

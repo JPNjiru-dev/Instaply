@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { apiGet, apiPost } from "@/lib/api";
 
@@ -7,6 +8,7 @@ type Pack = { id: string; label: string; price_usd: number; credits: number; bon
 type Credits = { balance: number; plan: string; used?: number };
 
 export default function BillingPage() {
+  const router = useRouter();
   const [packs, setPacks] = useState<Pack[] | null>(null);
   const [credits, setCredits] = useState<Credits | null>(null);
   const [buying, setBuying] = useState<string | null>(null);
@@ -14,13 +16,10 @@ export default function BillingPage() {
   const [success, setSuccess] = useState(false);
 
   useEffect(() => {
-    // Check URL params for post-checkout status
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("success") === "1") setSuccess(true);
-
     (async () => {
       const { data: { user } } = await supabase().auth.getUser();
-      if (!user) { window.location.href = "/signup"; return; }
+      setSuccess(new URLSearchParams(window.location.search).get("success") === "1");
+      if (!user) { router.replace("/signup"); return; }
       try {
         const [p, c] = await Promise.all([
           apiGet<{ packs: Pack[] }>("/billing/packs"),
@@ -30,9 +29,13 @@ export default function BillingPage() {
         setCredits(c);
       } catch (e: any) { setErr(String(e)); }
     })();
-  }, []);
+  }, [router]);
 
   async function buy(pack: Pack) {
+    if (process.env.NEXT_PUBLIC_STAGING_PREVIEW === "true") {
+      setErr("Billing is disabled in this staging preview.");
+      return;
+    }
     setBuying(pack.id);
     setErr(null);
     try {
@@ -40,7 +43,7 @@ export default function BillingPage() {
         pack_id: pack.id,
       });
       // Redirect to Stripe Checkout
-      window.location.href = res.checkout_url;
+      window.location.assign(res.checkout_url);
     } catch (e: any) {
       setErr(e.message || "Checkout failed");
       setBuying(null);
@@ -88,7 +91,7 @@ export default function BillingPage() {
             )}
             <button
               onClick={() => buy(p)}
-              disabled={buying !== null}
+              disabled={buying !== null || process.env.NEXT_PUBLIC_STAGING_PREVIEW === "true"}
               className="mt-5 w-full rounded-md bg-accent px-4 py-2 text-sm font-medium disabled:opacity-50"
             >
               {buying === p.id ? "Redirecting…" : "Buy"}

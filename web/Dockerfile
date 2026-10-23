@@ -1,14 +1,14 @@
-# ─── Instaply web dashboard — Next.js 14 standalone ──────────────
+# ─── Instaply web dashboard — Next.js standalone ──────────────
 # NEXT_PUBLIC_* vars must be present at build time (inlined by Next.js).
 # Pass them as build args from fly.toml [build.args].
 # This Dockerfile is meant to be built from the web/ directory as context.
 
-FROM node:20-alpine AS deps
+FROM node:24-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json* ./
-RUN npm install --no-audit --no-fund
+RUN npm ci --ignore-scripts --no-audit --no-fund
 
-FROM node:20-alpine AS builder
+FROM node:24-alpine AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
@@ -32,9 +32,9 @@ ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL \
     NEXT_PUBLIC_PADDLE_PRICE_PLUS=$NEXT_PUBLIC_PADDLE_PRICE_PLUS \
     NEXT_PUBLIC_PADDLE_PRICE_PRO=$NEXT_PUBLIC_PADDLE_PRICE_PRO
 
-RUN npm run build
+RUN mkdir -p public && npm run build
 
-FROM node:20-alpine AS runner
+FROM node:24-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production PORT=3000
 RUN addgroup -S nodejs && adduser -S next -G nodejs

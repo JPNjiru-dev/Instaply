@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { apiPatch } from "@/lib/api";
 
@@ -22,6 +23,7 @@ const EMPTY: Profile = {
 };
 
 export default function OnboardingPage() {
+  const router = useRouter();
   const [p, setP] = useState<Profile>(EMPTY);
   const [resume, setResume] = useState<File | null>(null);
   const [existingResume, setExistingResume] = useState<string | null>(null);
@@ -32,7 +34,7 @@ export default function OnboardingPage() {
   useEffect(() => {
     (async () => {
       const { data: { user } } = await supabase().auth.getUser();
-      if (!user) { window.location.href = "/signup"; return; }
+      if (!user) { router.replace("/signup"); return; }
       const { data: row } = await supabase()
         .from("profiles").select("*").eq("id", user.id).single();
       if (row) setP({ ...EMPTY, ...row });
@@ -41,7 +43,7 @@ export default function OnboardingPage() {
         .from("resumes").select("file_name").eq("user_id", user.id).eq("is_primary", true).limit(1);
       if (resumes && resumes.length > 0) setExistingResume(resumes[0].file_name);
     })();
-  }, []);
+  }, [router]);
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
