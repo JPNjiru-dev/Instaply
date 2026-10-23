@@ -82,6 +82,37 @@ begin
   if public.redeem_invite_code('TESTONLY', u)->>'reason' <> 'exhausted' then
     raise exception 'Invite max-uses guard failed';
   end if;
+
+  insert into auth.users (id, email)
+  values ('10000000-0000-0000-0000-000000000002', 'other-test@example.invalid');
+  set local role authenticated;
+  if (select count(*) from public.profiles) <> 1 then
+    raise exception 'Profile RLS leaked another user';
+  end if;
+  insert into public.resumes (user_id, storage_path, file_name, is_primary)
+  values (u, u::text || '/dummy.pdf', 'dummy.pdf', true);
+  update public.resumes set is_primary = false where user_id = u;
+  if (select count(*) from public.resumes) <> 1 then
+    raise exception 'Onboarding resume privileges failed';
+  end if;
+  denied := false;
+  begin
+    insert into public.resumes (user_id, storage_path, file_name)
+    values ('10000000-0000-0000-0000-000000000002', 'other/dummy.pdf', 'dummy.pdf');
+  exception when insufficient_privilege then denied := true;
+  end;
+  if not denied then raise exception 'Cross-user resume write allowed'; end if;
+  denied := false;
+  begin
+    update public.profiles set plan = 'pro' where id = u;
+  exception when insufficient_privilege then denied := true;
+  end;
+  if not denied then raise exception 'Browser plan escalation allowed'; end if;
+  if has_table_privilege('authenticated', 'public.credit_ledger', 'INSERT')
+     or has_table_privilege('authenticated', 'public.applications', 'UPDATE') then
+    raise exception 'Browser can write credits or application state';
+  end if;
+  reset role;
   raise notice 'BOOTSTRAP_REGRESSION_PASS';
 end;
 $$;
