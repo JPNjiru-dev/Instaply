@@ -23,11 +23,15 @@ the sole deduction writer after migration 0017; the RPC retains its response
 strings and guards. Migration 0017 also corrects `times_used` to `uses` in the
 latest invite RPC and restricts service-only functions explicitly.
 
-Local PostgreSQL 18 verification attempted on 2026-10-23 could not execute:
-sandboxed process exited 3221226505; outside the sandbox PostgreSQL rejected
-the administrator account. No server/listener/service was started. Regression
-SQL is **prepared, not passed**. A single-user test with lightweight auth/storage
-stubs is not a replacement for testing actual Supabase auth/storage and RLS.
+Hosted PostgreSQL 18 verification passed on PR #9 at commit
+`6c979718f5099ab790633e188042b5c8922980f5`:
+https://github.com/JPNjiru-dev/Instaply/actions/runs/39909759113
+All 14 checks passed. SQL emitted `BOOTSTRAP_REGRESSION_PASS` followed by
+`ROLLBACK`; all 18 migrations applied transactionally in the disposable job.
+Local single-user attempts remain unsuitable on this Windows host (sandbox
+process failure; administrator refusal). No local listening server/service was
+started. Platform stubs do not prove actual Supabase auth/storage or cross-user
+RLS behavior. No schema has been applied to the staging project.
 
 Further gates: explicitly audit browser table grants with automatic exposure
 disabled; test cross-user RLS and storage isolation; verify signup/JWT behavior;
