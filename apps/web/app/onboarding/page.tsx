@@ -265,7 +265,7 @@ export default function OnboardingPage() {
         return;
       }
 
-      const path = `${user.id}/${Date.now()}-${file.name}`;
+      const path = `${user.id}/${crypto.randomUUID()}-${file.name}`;
       const { error: uploadErr } = await supabase.storage
         .from("resumes")
         .upload(path, file, { upsert: false, contentType: file.type });

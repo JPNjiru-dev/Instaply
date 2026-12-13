@@ -34,15 +34,14 @@ export function ConsoleShell({
   children,
   aside,
 }: ConsoleShellProps) {
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [mobileNavPath, setMobileNavPath] = useState<string | null>(null);
+  const mobileNavOpen = mobileNavPath === activePath;
+  const setMobileNavOpen = (open: boolean) => setMobileNavPath(open ? activePath : null);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const workspaceItems = consoleNavItems.filter((i) => i.section === "workspace");
   const accountItems = consoleNavItems.filter((i) => i.section === "account");
 
-  // Close mobile nav on route change
-  useEffect(() => {
-    setMobileNavOpen(false);
-  }, [activePath]);
+
 
   // Load user email
   useEffect(() => {
@@ -114,6 +113,7 @@ export function ConsoleShell({
                     : "console-nav-link"
                 }
                 href={item.href}
+                onClick={() => setMobileNavOpen(false)}
                 key={item.href}
               >
                 <span>{item.label}</span>
@@ -134,6 +134,7 @@ export function ConsoleShell({
                     : "console-nav-link"
                 }
                 href={item.href}
+                onClick={() => setMobileNavOpen(false)}
                 key={item.href}
               >
                 <span>{item.label}</span>

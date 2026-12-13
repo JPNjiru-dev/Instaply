@@ -1,4 +1,5 @@
 "use client";
+import { useClock } from "../lib/use-clock";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -58,6 +59,7 @@ const SUGGESTED_LOCATIONS = ["New York", "Remote", "San Francisco", "Boston", "C
 
 export default function AutoApplyPage() {
   const ready = isSupabaseConfigured();
+  const now = useClock();
   const [config, setConfig] = useState<AutoApplyConfig>(DEFAULT_CONFIG);
   const [credits, setCredits] = useState<number>(0);
   const [recent, setRecent] = useState<RecentApp[]>([]);
@@ -161,7 +163,8 @@ export default function AutoApplyPage() {
   const enabled = config.auto_apply_enabled && !isPaused;
 
   const fmtRelative = (iso: string) => {
-    const diff = Date.now() - new Date(iso).getTime();
+    if (!now) return "…";
+    const diff = now - new Date(iso).getTime();
     const hours = Math.floor(diff / 3600000);
     if (hours < 1) return `${Math.floor(diff / 60000)}m ago`;
     if (hours < 24) return `${hours}h ago`;

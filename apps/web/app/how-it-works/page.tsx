@@ -122,7 +122,7 @@ export default function HowItWorksPage() {
       </section>
 
       <section className="info-section">
-        <h2>What Instaply won't do</h2>
+        <h2>What Instaply won&apos;t do</h2>
         <ul className="info-list">
           {AVOID.map((a) => <li key={a}>{a}</li>)}
         </ul>

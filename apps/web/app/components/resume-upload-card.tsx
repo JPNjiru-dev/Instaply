@@ -1,7 +1,8 @@
 "use client";
+import { useInitialLoad } from "../lib/use-initial-load";
 
 import { Check, CircleAlert, CircleCheck, CircleX, FileUp, Loader2, Upload } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { getBrowserSupabase, isSupabaseConfigured } from "../lib/supabase-browser";
 import { extractPdfText, scoreResumeText, type AtsReport } from "../lib/ats-score";
 
@@ -64,9 +65,7 @@ export function ResumeUploadCard({ kind = "resume" }: Props) {
     if (!error) setDocs((data ?? []) as DocRow[]);
   }, [ready, table]);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  useInitialLoad(load);
 
   const upload = async (file: File) => {
     setError(null);

@@ -1,21 +1,27 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
 const KEY = "instaply_cookie_choice_v1";
 
-export function CookieBanner() {
-  const [visible, setVisible] = useState(false);
+const CHANGED = "instaply-cookie-choice-changed";
+function subscribe(onChange: () => void) {
+  window.addEventListener("storage", onChange);
+  window.addEventListener(CHANGED, onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener(CHANGED, onChange);
+  };
+}
+function getChoice() {
+  try { return localStorage.getItem(KEY); } catch { return "blocked"; }
+}
+const serverChoice = () => "pending";
 
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem(KEY);
-      if (!stored) setVisible(true);
-    } catch {
-      // storage blocked — do not show banner rather than trap the user
-    }
-  }, []);
+export function CookieBanner() {
+  const choice = useSyncExternalStore(subscribe, getChoice, serverChoice);
+  const visible = choice === null;
 
   const record = (choice: "accept" | "reject") => {
     try {
@@ -26,7 +32,7 @@ export function CookieBanner() {
     } catch {
       /* noop */
     }
-    setVisible(false);
+    window.dispatchEvent(new Event(CHANGED));
   };
 
   if (!visible) return null;

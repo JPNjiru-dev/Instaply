@@ -29,8 +29,8 @@ known findings for both web apps. The smaller frontend uses a targeted override
 for typography's selector parser within the compatible 6.x line (6.1.5+),
 addressing GHSA-rj75-hqrm-r3gf without downgrading typography.
 Both production builds pass with dummy configuration; the smaller web app also
-passes lint. The larger frontend reports 18 existing lint errors and two
-warnings; its CI checks audit/build, not lint. Hosted checks must verify the clean lockfile installs, builds,
+passes lint. The larger frontend now passes ESLint with zero errors and zero warnings;
+CI enforces this alongside its audit/build. Hosted checks must verify the clean lockfile installs, builds,
 worker regression suite and existing staging checks before review completion.
 
 Audit results describe these resolved dependency graphs at review time, not a

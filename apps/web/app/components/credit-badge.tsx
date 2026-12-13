@@ -10,15 +10,11 @@ import { getBrowserSupabase, isSupabaseConfigured } from "../lib/supabase-browse
  */
 export function CreditBadge() {
   const ready = isSupabaseConfigured();
-  const [balance, setBalance] = useState<number | null>(null);
-  const [appCount, setAppCount] = useState<number | null>(null);
+  const [balance, setBalance] = useState<number | null>(ready ? null : 0);
+  const [appCount, setAppCount] = useState<number | null>(ready ? null : 0);
 
   useEffect(() => {
-    if (!ready) {
-      setBalance(3);
-      setAppCount(7);
-      return;
-    }
+    if (!ready) return;
     let cancelled = false;
     (async () => {
       const supabase = getBrowserSupabase();
