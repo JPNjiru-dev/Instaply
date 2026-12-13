@@ -4,5 +4,5 @@ contact_links:
     url: mailto:hello@asion.ai
     about: For anything that doesn't fit a template, send an email.
   - name: 📖 Documentation & Quickstart
-    url: https://instaply.asion.ai
+    url: https://github.com/JPNjiru-dev/Instaply/blob/main/QUICKSTART.md
     about: Setup walkthrough, troubleshooting, and the full how-to.

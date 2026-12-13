@@ -69,7 +69,7 @@ _SKILL_PATTERNS: dict[str, list[str]] = {
 
 
 def _extract_pdf_text(pdf_bytes: bytes) -> str:
-    from PyPDF2 import PdfReader
+    from pypdf import PdfReader
 
     reader = PdfReader(io.BytesIO(pdf_bytes))
     text_parts: list[str] = []

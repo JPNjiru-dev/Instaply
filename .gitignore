@@ -1,5 +1,22 @@
 
 # Local development artifacts excluded from migration
+.venv/
+.env
+.env.*
+!.env.example
+!.env.local.example
+node_modules/
+.next/
+dist/
+build/
+*.egg-info/
+agent/artifacts/
+agent/data/*
+!agent/data/company_pools/
+artifacts/
+*.log
+token.json
+credentials.json
 __pycache__/
 *.py[cod]
 .pytest_cache/

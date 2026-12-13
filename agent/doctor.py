@@ -22,7 +22,6 @@ import argparse
 import json
 import os
 import sqlite3
-import subprocess
 import sys
 import urllib.error
 import urllib.request
@@ -77,12 +76,12 @@ class Check:
 # ─────────────────────────────────────────────────────────────────────
 def check_python() -> Check:
     v = sys.version_info
-    ok = v >= (3, 10)
+    ok = v >= (3, 11)
     return Check(
-        name="Python ≥ 3.10",
+        name="Python ≥ 3.11",
         ok=ok,
         detail=f"running {v.major}.{v.minor}.{v.micro}",
-        fix=("Install Python 3.10+ from https://python.org "
+        fix=("Install Python 3.11+ from https://python.org "
              "(or `brew install python@3.12` on macOS)."),
     )
 
@@ -170,39 +169,26 @@ def check_model_pulled(env: dict) -> Check:
 
 
 def check_playwright_chromium() -> Check:
-    # Playwright stores browsers in ms-playwright/<channel>-XXXXX/<browser>/
-    # We just check that `playwright install --dry-run chromium` reports
-    # an existing install (its exit code + output reflect missing/present).
+    # A CLI dry run prints an install location even when no browser exists.
+    # Inspect the configured executable instead; do not install or launch it.
     try:
-        out = subprocess.check_output(
-            [sys.executable, "-m", "playwright", "install", "--dry-run", "chromium"],
-            text=True, stderr=subprocess.STDOUT, timeout=10,
-        )
-        # The dry-run output mentions whether the browser would be installed.
-        # If it says "is already installed" (or stays silent w/ no "Install"
-        # line), we're good.
-        ok = ("already installed" in out.lower()
-              or "install location" in out.lower()
-              or "is installed" in out.lower())
+        from playwright.sync_api import sync_playwright
+
+        with sync_playwright() as playwright:
+            executable = Path(playwright.chromium.executable_path)
+        installed = executable.is_file()
         return Check(
             name="Playwright Chromium installed",
-            ok=ok,
-            detail="ready" if ok else "not detected",
-            fix="Run `python -m playwright install chromium` (~150 MB, one-time).",
+            ok=installed,
+            detail=str(executable) if installed else "executable missing",
+            fix="Run `python -m playwright install chromium`.",
         )
-    except subprocess.CalledProcessError as exc:
+    except (ImportError, OSError, RuntimeError) as exc:
         return Check(
             name="Playwright Chromium installed",
             ok=False,
-            detail=f"playwright CLI errored (exit {exc.returncode})",
-            fix="Run `pip install playwright` then `python -m playwright install chromium`.",
-        )
-    except (FileNotFoundError, subprocess.TimeoutExpired):
-        return Check(
-            name="Playwright Chromium installed",
-            ok=False,
-            detail="playwright CLI missing",
-            fix="Run `pip install playwright` then `python -m playwright install chromium`.",
+            detail=f"cannot inspect browser ({exc.__class__.__name__})",
+            fix="Install the package dependencies, then run `python -m playwright install chromium`.",
         )
 
 
@@ -322,7 +308,8 @@ def check_data_dir() -> Check:
 def check_required_modules() -> Check:
     """Make sure the runtime deps the loop needs at boot are importable."""
     missing = []
-    for mod in ("playwright", "httpx", "pydantic", "bs4", "lxml"):
+    for mod in ("playwright", "httpx", "pydantic", "bs4", "lxml", "dotenv",
+                "openai", "docx", "pypdf", "reportlab"):
         try:
             __import__(mod)
         except ImportError:
@@ -332,12 +319,12 @@ def check_required_modules() -> Check:
             name="Python dependencies installed",
             ok=False,
             detail=f"missing: {', '.join(missing)}",
-            fix=f"Run `pip install {' '.join(missing)}`.",
+            fix='From the repository root run `python -m pip install -e ".[agent]"`.',
         )
     return Check(
         name="Python dependencies installed",
         ok=True,
-        detail="playwright, httpx, pydantic, bs4, lxml",
+        detail="core and document-rendering modules available",
     )
 
 
