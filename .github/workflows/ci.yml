@@ -11,6 +11,23 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  owned-browser-workflow:
+    name: synthetic browser application workflow
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      PYTHON_DOTENV_DISABLED: "1"
+      AUTO_SUBMIT_ENABLED: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[dev]"
+      - run: python -m playwright install --with-deps chromium
+      - run: python -m pytest -q browser_tests
+
   workspace-frontend:
     name: workspace frontend audit and build
     runs-on: ubuntu-latest
@@ -237,20 +254,3 @@ jobs:
           test -z "$(docker --context default ps -aq --filter label=com.docker.compose.project=$COMPOSE_PROJECT_NAME)"
           test -z "$(docker --context default image ls -q --filter label=com.docker.compose.project=$COMPOSE_PROJECT_NAME)"
           echo 'SMOKE_CLEANUP containers=0 images=0'
-
-  owned-browser-workflow:
-    name: synthetic browser application workflow
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    env:
-      PYTHON_DOTENV_DISABLED: "1"
-      AUTO_SUBMIT_ENABLED: "false"
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: python -m pip install -e ".[dev]"
-      - run: python -m playwright install --with-deps chromium
-      - run: python -m pytest -q browser_tests
