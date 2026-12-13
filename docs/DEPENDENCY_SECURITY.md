@@ -24,7 +24,10 @@ service, database or account settings are changed by this branch.
 
 ## Verification
 
-Local production dependency audits report zero known findings for both web apps.
+Local full dependency audits, including development dependencies, report zero
+known findings for both web apps. The smaller frontend uses a targeted override
+for typography's selector parser within the compatible 6.x line (6.1.5+),
+addressing GHSA-rj75-hqrm-r3gf without downgrading typography.
 Both production builds pass with dummy configuration; the smaller web app also
 passes lint. The larger frontend reports 18 existing lint errors and two
 warnings; its CI checks audit/build, not lint. Hosted checks must verify the clean lockfile installs, builds,
