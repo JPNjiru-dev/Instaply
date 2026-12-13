@@ -30,7 +30,7 @@ export default function SignupPage() {
     <div className="max-w-md mx-auto">
       <h1 className="text-3xl font-semibold">Sign in to Instaply</h1>
       <p className="mt-2 text-white/60 text-sm">
-        We'll email you a magic link. New accounts start with 3 free applications.
+        We&apos;ll email you a magic link. New accounts start with 3 free applications.
       </p>
 
       {sent ? (

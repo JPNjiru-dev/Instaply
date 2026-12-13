@@ -35,16 +35,12 @@ export default function AdminPage() {
   const [users, setUsers] = useState<UserRow[]>([]);
   const [appCounts, setAppCounts] = useState<Record<string, number>>({});
   const [creditBals, setCreditBals] = useState<Record<string, number>>({});
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(ready);
   const [error, setError] = useState<string | null>(null);
-  const [authorized, setAuthorized] = useState<boolean | null>(null);
+  const [authorized, setAuthorized] = useState<boolean | null>(ready ? null : false);
 
   useEffect(() => {
-    if (!ready) {
-      setLoading(false);
-      setAuthorized(false);
-      return;
-    }
+    if (!ready) return;
     (async () => {
       const supabase = getBrowserSupabase();
       if (!supabase) {

@@ -48,7 +48,7 @@ export default function McpSettingsPage() {
 
       {newToken && (
         <div className="mt-6 rounded-lg border border-accent/50 bg-accent/10 p-4">
-          <div className="text-sm text-white/80">Copy this now — you won't see it again:</div>
+          <div className="text-sm text-white/80">Copy this now — you won&apos;t see it again:</div>
           <code className="mt-2 block break-all font-mono text-sm">{newToken}</code>
           <button onClick={() => setNewToken(null)} className="mt-3 text-xs underline">
             Hide

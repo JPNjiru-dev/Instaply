@@ -356,7 +356,7 @@ export default function SearchPage() {
             <Sparkles size={16} />
             <div>
               <strong>Get personalized match scores</strong>
-              <p>We'll scan your resume with AI and score every job against your skills, experience, and background.</p>
+              <p>We&apos;ll scan your resume with AI and score every job against your skills, experience, and background.</p>
             </div>
             <button
               type="button"

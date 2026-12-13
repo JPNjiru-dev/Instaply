@@ -1,7 +1,8 @@
 "use client";
+import { useInitialLoad } from "../lib/use-initial-load";
 
 import { Check, Loader2, ShieldCheck, ShieldOff, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { getBrowserSupabase, isSupabaseConfigured } from "../lib/supabase-browser";
 
 type Factor = {
@@ -51,9 +52,7 @@ export function MfaSetupCard() {
     }
   }, [ready]);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  useInitialLoad(load);
 
   const startEnrollment = async () => {
     if (!ready) {

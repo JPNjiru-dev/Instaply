@@ -67,13 +67,14 @@ export async function extractPdfText(file: File): Promise<{ text: string; pageCo
       }>;
     };
   };
-  // Disable worker — run everything on the main thread for simplicity.
-  pdfjs.GlobalWorkerOptions.workerSrc = "";
+  // Bundle the matching worker from the installed package on our own origin.
+  pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+    "pdfjs-dist/legacy/build/pdf.worker.mjs", import.meta.url
+  ).toString();
 
   const buf = await file.arrayBuffer();
   const loadingTask = pdfjs.getDocument({
     data: buf,
-    disableWorker: true,
     isEvalSupported: false,
     useSystemFonts: true,
   });
