@@ -7,7 +7,7 @@ First — thank you. Every PR makes the tool better for the next student grindin
 ```
 instaply/adapters/       ← the most-wanted contributions live here
 instaply/autofill/       ← rule engine + answer cache
-instaply/orchestrator.py ← end-to-end glue
+worker/orchestrator.py ← end-to-end glue
 tests/                   ← pytest, fixtures live here
 .github/                 ← banner, diagrams, issue templates, CI
 ```
@@ -15,10 +15,10 @@ tests/                   ← pytest, fixtures live here
 ## Setting up locally
 
 ```bash
-git clone https://github.com/instaply/instaply.git
+git clone https://github.com/JPNjiru-dev/Instaply.git
 cd Instaply
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -e ".[dev]"
+python -m pip install -e ".[dev]"
 python -m playwright install chromium
 pytest -q
 ```
@@ -31,7 +31,7 @@ Workday, Ashby, iCIMS, Taleo, Workable, BambooHR — each one unblocks thousands
 
 The adapter contract is small. To add a new one:
 
-1. **Grab a real posting URL** for the ATS you're targeting. Save the rendered HTML to `tests/fixtures/<atsname>_sample.html`.
+1. **Grab a real posting URL** for the ATS you're targeting. Save the rendered HTML to `worker/tests/fixtures/<atsname>_sample.html`.
 2. **Create `instaply/adapters/<atsname>.py`**, mirroring `greenhouse.py` as a template. You need to implement:
    - `detect_url(url) -> bool`
    - `detect_html(html) -> bool`
@@ -57,13 +57,13 @@ Look at the existing three adapters for reference — they're well-commented.
 
 ## Testing
 
-- `pytest -q` runs the root `tests/` suite (configured in `pyproject.toml`).
-- API tests: in a separate environment, install `pip install -e ".[dev]" -r api/requirements.txt`, then run `pytest -q api/tests`.
+- `python -m pytest -q` runs the root `tests/` suite (configured in `pyproject.toml`).
+- API tests: in a separate environment, install `python -m pip install -e ".[dev]" -r api/requirements.txt`, then run `pytest -q api/tests`.
 - Worker tests: in another environment, install `pip install -r worker/requirements.txt`, then run `pytest -q worker/tests`. Keep this environment separate because its dependency pins differ from the API's.
 - Run tests with dummy credentials, dotenv loading disabled, and external requests blocked; never use a production configuration for testing.
 - New features need at least one test
-- New adapters need a fixture HTML in `tests/fixtures/` and a `test_<atsname>_adapter.py`
-- Use `worker/tests/test_*_adapter.py` as templates
+- New adapters need a fixture HTML in `worker/tests/fixtures/` and a `test_<atsname>_adapter.py`
+- Use `tests/test_*_adapter.py` as templates
 
 **Never put real personal data in fixtures.** Use Jane Doe / `+1 (555) 555-0123` / `jane.doe@example.com`. The repo is public — fixtures get committed.
 
@@ -96,4 +96,4 @@ If yes to all four, I'll merge it fast.
 
 ## Got the job?
 
-[Open an issue](https://github.com/instaply/instaply/issues/new?template=got_the_job.yml) with the title *"Got the job"*. That's the only metric that matters.
+[Open an issue](https://github.com/JPNjiru-dev/Instaply/issues/new?template=got_the_job.yml) with the title *"Got the job"*. That's the only metric that matters.

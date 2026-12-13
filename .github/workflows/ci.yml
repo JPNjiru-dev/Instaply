@@ -10,7 +10,33 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
+env:
+  PYTHON_DOTENV_DISABLED: "1"
+
 jobs:
+  package-smoke:
+    name: installed package smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install built package and local agent dependencies
+        run: python -m pip install ".[agent]"
+      - name: Import installed core outside source checkout
+        working-directory: ${{ runner.temp }}
+        run: |
+          python -c "from instaply.adapters import adapter_for_url; from instaply import actions; import docx, pypdf, reportlab; assert adapter_for_url('https://jobs.lever.co/example') is not None"
+      - name: Verify source-run setup entry points
+        run: |
+          python agent/setup.py --help
+          python agent/setup.py profile --help
+          python agent/setup.py doctor --help
+
   test:
     name: tests · py${{ matrix.python }} · ${{ matrix.os }}
     runs-on: ${{ matrix.os }}

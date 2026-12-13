@@ -1,55 +1,56 @@
 # Security policy
 
-## Threat model
+## Report a vulnerability privately
 
-Instaply runs **entirely on your laptop**. There are no Instaply servers. There is no Instaply account. The privacy story is mostly:
+Email **hello@asion.ai** with a description, affected commit, reproduction steps
+and likely impact. Do not open a public issue containing secrets or exploit details.
+Do not send live credentials or other people's personal data. Response time depends
+on maintainer availability; no guaranteed response or remediation SLA is offered.
 
-- Your data lives in `~/.instaply/` on your own machine.
-- The code that touches your data is in this repo — you can audit every line.
-- The only outbound network calls Instaply makes are:
-  1. To the **ATS website** (the place you're applying — Greenhouse, Lever, etc.) via Playwright. They see what they would see if you filled the form by hand.
-  2. To **your chosen LLM provider** (NIM / Ollama / OpenAI / etc.), with the screening question and relevant profile fields. Pick Ollama if you want this to also be local.
-  3. To **Google's Gmail API**, only if you opted in to confirmation-email verification, only with your OAuth token, scoped to read-only.
+## Deployment boundaries
 
-There is no fourth call. If you find one, that's a bug — please report it.
+The local agent runs from `agent/` and defaults to a local Ollama endpoint. Its
+default database is `agent/data/jobs.db`, with profile and resume JSON in
+`agent/data/`. Configuration can change the database and provider endpoints.
+Screenshots, application documents, cookies and mail tokens also need protection.
+Local storage is not automatically encrypted; use OS account controls and disk
+encryption where appropriate.
 
-## Reporting a vulnerability
+Local mode still makes network requests to job sources and application websites.
+Remote model providers receive relevant prompt data when selected. Optional mail
+features contact their configured mail providers. Installation and updates contact
+package registries, browser distributors and model services. Inspect configuration
+and code before supplying credentials; there is no universal three-endpoint limit.
 
-**Please do not open a public issue for security problems.**
+The optional `api/`, web apps, MCP and worker integrations have separate service
+and credential requirements. Hosted deployments can use Supabase, external model
+providers, auth and payment services. Local-mode assurances do not cover those
+components. Review [docs/SECURITY.md](docs/SECURITY.md), environment examples and
+access policies before deploying them.
 
-Email **hello@asion.ai** with:
+## Application approval
 
-- A clear description of the issue
-- Steps to reproduce
-- Your assessment of impact
-- Optionally, a suggested fix
+Review preparation and submission are distinct operations. The agent records
+review requests, and the approved-submission command can click submit after an
+explicit approval. Inspect destination, attachments and answers before approval.
+Report approval bypasses, duplicate submission bugs and cross-user data exposure.
+Do not use real employer submissions to test a suspected vulnerability.
 
-I'll respond within 72 hours. For confirmed issues, I'll work on a fix and credit you (with your permission) in the release notes.
+## Safe development
 
-## Scope
+- Install from the intended GitHub source checkout and inspect the commit; no
+  PyPI publication or release-signature verification is asserted here.
+- Keep `.env` files, mail credentials, browser profiles, resumes and screenshots
+  out of version control. Git ignores are a guardrail, not a secret scanner.
+- Use synthetic profiles and isolated test databases. Disable dotenv loading and
+  block external requests for tests. Do not use production credentials.
+- If a secret was committed, removing it from the latest tree is insufficient:
+  rotate it and assess history exposure before any history rewrite.
+- Avoid exposing local review or model endpoints to the public internet.
 
-In scope:
-- Anything in this repo that compromises a user's local data, credentials, or applications
-- Supply-chain risks (compromised dependencies, malicious tag releases)
-- Bugs in the adapters that could leak user data to the wrong destination
-- Anything that makes outbound network calls beyond the three described above
+## Support scope
 
-Out of scope:
-- Issues with third-party services (Gmail, NVIDIA NIM, OpenAI) — report those upstream
-- Vulnerabilities in Playwright or other dependencies — please report upstream and let me know via dependabot
-- Social-engineering attacks against you the user (we cover practical mitigations in [QUICKSTART.md](QUICKSTART.md))
-
-## Supported versions
-
-Only the latest minor version is supported with security updates. Pre-1.0 we move fast.
-
-## Hardening checklist for users
-
-- Always install from PyPI (`pipx install instaply`), not from a fork or mirror you don't trust
-- Verify the GitHub release SHA against your installed version
-- Keep dependencies updated (`pipx upgrade instaply`)
-- Use OS-level disk encryption — your `~/.instaply/db.sqlite` contains your application history
-- Don't share your `~/.instaply/` folder
-- For Gmail verification: review the OAuth scope (read-only) before granting
-
-Thanks for helping keep Instaply safe for the students using it.
+Security work targets the default branch. No stable release or long-term support
+policy is currently promised. Dependency vulnerabilities, unsafe submission paths,
+credential leaks and unintended disclosure of application data are in scope.
+Third-party service flaws should also be reported to that service's maintainers.

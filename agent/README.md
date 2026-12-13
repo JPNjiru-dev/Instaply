@@ -88,7 +88,8 @@ seeing what it would do.
 cd agent
 cp config/.env.example config/.env
 # fill in API keys + email creds in config/.env
-pip install -r ../mcp/requirements.txt   # or whatever the merged deps file is
+python -m pip install -e "..[agent]"
+python -m playwright install chromium
 python run.py
 ```
 

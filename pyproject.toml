@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "instaply"
 version = "0.1.0"
-description = "A free, local-first AI agent that fills out and submits job applications for you."
+description = "A local-first job application assistant with human review and approval."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"
@@ -46,10 +46,19 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+agent = [
+  "python-docx>=1.1",
+  "pypdf>=5.0",
+  "reportlab>=4.2",
+]
+discovery = ["python-jobspy>=1.1.80,<2.0"]
 dev = [
   "pytest>=8.3",
   "pytest-asyncio>=0.24",
   "ruff>=0.7",
+  "python-docx>=1.1",
+  "pypdf>=5.0",
+  "reportlab>=4.2",
 ]
 ui = [
   "fastapi>=0.115",
@@ -59,12 +68,9 @@ ui = [
 
 [project.urls]
 Homepage      = "https://instaply.asion.ai"
-Documentation = "https://instaply.asion.ai"
+Documentation = "https://github.com/JPNjiru-dev/Instaply/blob/main/QUICKSTART.md"
 Issues        = "https://github.com/JPNjiru-dev/Instaply/issues"
 Source        = "https://github.com/JPNjiru-dev/Instaply"
-
-[project.scripts]
-instaply = "instaply.cli:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["instaply"]
