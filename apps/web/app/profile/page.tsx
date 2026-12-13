@@ -1,4 +1,5 @@
 "use client";
+import { useClock } from "../lib/use-clock";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -84,9 +85,10 @@ const VALID_WORK_AUTH = ["us_citizen", "green_card", "h1b", "f1_opt", "f1_cpt", 
 
 export default function ProfilePage() {
   const ready = isSupabaseConfigured();
+  const now = useClock();
   const [profile, setProfile] = useState<ProfileForm>(EMPTY_PROFILE);
   const [prefs, setPrefs] = useState<PrefsForm>(EMPTY_PREFS);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(ready);
   const [saving, setSaving] = useState<"idle" | "saving" | "saved">("idle");
   const [resumeName, setResumeName] = useState<string | null>(null);
   // Track when the last save landed so the user can SEE that their
@@ -102,10 +104,7 @@ export default function ProfilePage() {
 
   // Load all data
   useEffect(() => {
-    if (!ready) {
-      setLoading(false);
-      return;
-    }
+    if (!ready) return;
     (async () => {
       const supabase = getBrowserSupabase();
       if (!supabase) {
@@ -354,7 +353,7 @@ export default function ProfilePage() {
 
   const fmtRelative = (d: Date | null): string => {
     if (!d) return "";
-    const sec = Math.max(0, Math.floor((Date.now() - d.getTime()) / 1000));
+    const sec = Math.max(0, Math.floor((now - d.getTime()) / 1000));
     if (sec < 5) return "just now";
     if (sec < 60) return `${sec}s ago`;
     const min = Math.floor(sec / 60);

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { bonusForAmount, totalCreditsForCustom } from "../lib/paddle";
 
@@ -25,6 +26,7 @@ type Props = {
 };
 
 export function PricingCustom({ inApp = false }: Props) {
+  const router = useRouter();
   const [amount, setAmount] = useState<number>(15);
 
   const clamped = Math.max(MIN, Math.floor(amount || 0));
@@ -39,7 +41,7 @@ export function PricingCustom({ inApp = false }: Props) {
     // chosen amount hinted in the query string. Billing page picks
     // up ?amount=N and pre-selects the matching pack.
     if (typeof window !== "undefined") {
-      window.location.href = `/billing?amount=${clamped}`;
+      router.push(`/billing?amount=${clamped}`);
     }
   };
 

@@ -36,6 +36,7 @@ const securityHeaders = [
 
 const nextConfig = {
   reactStrictMode: true,
+  experimental: { cpus: 1 },
   transpilePackages: ["@instaply/contracts"],
   async headers() {
     return [

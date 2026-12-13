@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { useEffect } from "react";
 
@@ -17,12 +18,13 @@ import { ConsoleShell } from "../../components/console-shell";
  * route just redirects back to /billing after 6 seconds regardless.
  */
 export default function BillingSuccessPage() {
+  const router = useRouter();
   useEffect(() => {
     const t = setTimeout(() => {
-      window.location.href = "/billing";
+      router.replace("/billing");
     }, 6000);
     return () => clearTimeout(t);
-  }, []);
+  }, [router]);
 
   return (
     <ConsoleShell

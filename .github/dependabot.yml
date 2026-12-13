@@ -20,3 +20,12 @@ updates:
     commit-message:
       prefix: "ci"
     labels: ["dependencies", "ci"]
+
+  - package-ecosystem: "npm"
+    directories: ["/", "/web"]
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      npm-minor-and-patch:
+        update-types: ["minor", "patch"]

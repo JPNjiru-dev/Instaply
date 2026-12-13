@@ -36,7 +36,10 @@ Verification commands: `npm ci --ignore-scripts --no-audit --no-fund`,
 configuration, no real dotenv file or provider credentials, and checks both
 outputs. Static build checks do not prove authenticated Supabase integration.
 
-## Recorded audit limits
+## Historical audit snapshot
+
+This records the earlier staging verification. See
+[the dependency follow-up](../docs/DEPENDENCY_SECURITY.md) for newer versions and results.
 
 The local production audit after upgrading Next 14.2.15 to 16.4.2 and React
 18.3.1 to 19.3.1 reports zero vulnerabilities. The full development audit reports

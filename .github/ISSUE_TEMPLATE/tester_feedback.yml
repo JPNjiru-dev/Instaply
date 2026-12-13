@@ -1,0 +1,40 @@
+name: Tester feedback
+description: Share a real, redacted installation or draft-review result.
+title: "[Tester feedback]: "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: "Use synthetic details. Do not attach resumes, credentials, cookies or unredacted screenshots. Reports may describe failures; a successful job outcome is not required."
+  - type: input
+    id: version
+    attributes:
+      label: Commit or release tested
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: OS and Python version
+    validations:
+      required: true
+  - type: dropdown
+    id: outcome
+    attributes:
+      label: Furthest step verified
+      options:
+        - Installation failed
+        - Installation and doctor
+        - Draft generated
+        - Draft and screenshot reviewed
+        - Owned test form verified
+        - Other (explain below)
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Steps, actual result and redacted errors
+      description: Say what you personally tested. Avoid estimates of users or job outcomes.
+    validations:
+      required: true

@@ -1,7 +1,8 @@
 "use client";
+import { useInitialLoad } from "../lib/use-initial-load";
 
 import { Copy, KeyRound, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { getBrowserSupabase, isSupabaseConfigured } from "../lib/supabase-browser";
 
 type TokenRow = {
@@ -79,9 +80,7 @@ export function McpTokensCard() {
     setTokens((data ?? []) as TokenRow[]);
   }, [supabaseReady]);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  useInitialLoad(load);
 
   const handleCreate = async () => {
     setError(null);

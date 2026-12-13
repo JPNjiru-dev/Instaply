@@ -1,4 +1,6 @@
 "use client";
+import { useInitialLoad } from "../lib/use-initial-load";
+import { useClock } from "../lib/use-clock";
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -201,38 +203,13 @@ const DEFAULT_SNAPSHOT: ProfileSnapshot = {
 
 export default function DashboardPage() {
   const ready = isSupabaseConfigured();
+  const now = useClock();
   const [snap, setSnap] = useState<ProfileSnapshot>(DEFAULT_SNAPSHOT);
   const [credits, setCredits] = useState(0);
   const [pending, setPending] = useState<PendingJob[]>([]);
   const [recent, setRecent] = useState<RecentApp[]>([]);
   const [loading, setLoading] = useState(true);
   const [discovering, setDiscovering] = useState(false);
-  // Restore the spinner if the user navigated away during a discovery
-  // and came back. Server-side work continues regardless; this just
-  // keeps the UI accurate. Auto-clears after 90s in case the call
-  // crashed or the response was lost.
-  useEffect(() => {
-    try {
-      const startedAtRaw = sessionStorage.getItem("instaply_discovery_started");
-      if (!startedAtRaw) return;
-      const startedAt = Number(startedAtRaw);
-      const elapsed = Date.now() - startedAt;
-      if (Number.isFinite(startedAt) && elapsed < 90_000) {
-        setDiscovering(true);
-        const remaining = 90_000 - elapsed;
-        const t = setTimeout(() => {
-          setDiscovering(false);
-          try { sessionStorage.removeItem("instaply_discovery_started"); } catch {}
-          // Refresh to pick up anything that landed while we were away.
-          loadAll();
-        }, remaining);
-        return () => clearTimeout(t);
-      } else {
-        sessionStorage.removeItem("instaply_discovery_started");
-      }
-    } catch { /* sessionStorage unavailable — skip silently */ }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [activityFilter, setActivityFilter] = useState<string>("all");
   const [expandedAppId, setExpandedAppId] = useState<string | null>(null);
@@ -377,9 +354,32 @@ export default function DashboardPage() {
     setLoading(false);
   }, [ready, audioCuesEnabled]);
 
+  // Restore the spinner if the user navigated away during a discovery
+  // and came back. Server-side work continues regardless; this just
+  // keeps the UI accurate. Auto-clears after 90s in case the call
+  // crashed or the response was lost.
   useEffect(() => {
-    loadAll();
+    try {
+      const startedAtRaw = sessionStorage.getItem("instaply_discovery_started");
+      if (!startedAtRaw) return;
+      const startedAt = Number(startedAtRaw);
+      const elapsed = Date.now() - startedAt;
+      if (Number.isFinite(startedAt) && elapsed < 90_000) {
+        const restore = setTimeout(() => setDiscovering(true), 0);
+        const remaining = 90_000 - elapsed;
+        const t = setTimeout(() => {
+          setDiscovering(false);
+          try { sessionStorage.removeItem("instaply_discovery_started"); } catch {}
+          // Refresh to pick up anything that landed while we were away.
+          loadAll();
+        }, remaining);
+        return () => { clearTimeout(restore); clearTimeout(t); };
+      } else {
+        sessionStorage.removeItem("instaply_discovery_started");
+      }
+    } catch { /* sessionStorage unavailable — skip silently */ }
   }, [loadAll]);
+  useInitialLoad(loadAll);
 
   // Auto-refresh recent activity every 10 seconds so users see status updates
   // (queued -> submitting -> submitted -> confirmed) without manual refresh.
@@ -417,13 +417,7 @@ export default function DashboardPage() {
   }, [ready, loadAll]);
 
   // Tick every second to update live timers on in_progress applications
-  const [tick, setTick] = useState(0);
-  useEffect(() => {
-    const hasInProgress = recent.some((a) => a.status === "in_progress");
-    if (!hasInProgress) return;
-    const interval = setInterval(() => setTick((t) => t + 1), 1000);
-    return () => clearInterval(interval);
-  }, [recent]);
+
 
   // Onboarding completeness
   const profileComplete = snap.has_resume && snap.target_titles.length > 0;
@@ -504,7 +498,8 @@ export default function DashboardPage() {
   // are no longer rendered as a decision surface.
 
   const fmtRelative = (iso: string) => {
-    const diff = Date.now() - new Date(iso).getTime();
+    if (!now) return "…";
+    const diff = now - new Date(iso).getTime();
     const m = Math.floor(diff / 60000);
     if (m < 60) return `${m}m ago`;
     const h = Math.floor(m / 60);
@@ -860,8 +855,8 @@ export default function DashboardPage() {
   // Live elapsed timer for in-progress submissions (uses `tick` to re-render)
   const fmtElapsed = (iso: string | null) => {
     if (!iso) return "0s";
-    void tick; // keep linter happy — we depend on tick for re-renders
-    const diff = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+    if (!now) return "…";
+    const diff = Math.max(0, Math.floor((now - new Date(iso).getTime()) / 1000));
     const mins = Math.floor(diff / 60);
     const secs = diff % 60;
     if (mins === 0) return `${secs}s`;
