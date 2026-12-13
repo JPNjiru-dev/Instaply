@@ -26,7 +26,8 @@ service, database or account settings are changed by this branch.
 
 Local production dependency audits report zero known findings for both web apps.
 Both production builds pass with dummy configuration; the smaller web app also
-passes lint. Hosted checks must verify the clean lockfile installs, builds,
+passes lint. The larger frontend reports 18 existing lint errors and two
+warnings; its CI checks audit/build, not lint. Hosted checks must verify the clean lockfile installs, builds,
 worker regression suite and existing staging checks before review completion.
 
 Audit results describe these resolved dependency graphs at review time, not a
